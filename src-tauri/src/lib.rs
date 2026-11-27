@@ -124,6 +124,7 @@ pub fn run() {
             misc::ai_enrich,
             misc::open_path,
             misc::reveal_path,
+            misc::apply_native_glass,
         ])
         .on_window_event(|window, event| {
             #[cfg(desktop)]

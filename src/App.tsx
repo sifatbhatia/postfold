@@ -1,4 +1,5 @@
 import { Suspense, lazy, useEffect, useRef, useState } from "react";
+import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { Effect, EffectState, getCurrentWindow } from "@tauri-apps/api/window";
@@ -158,6 +159,10 @@ export default function App() {
         await w.setTheme(t === "dark" ? "dark" : t === "light" ? "light" : null);
         await w.clearEffects();
         if (cancelled) return;
+        if (isMac && (await invoke<boolean>("apply_native_glass", { enabled: mat !== "none" }).catch(() => false))) {
+          root.classList.toggle("material", mat !== "none");
+          return;
+        }
         if (mat === "none") {
           root.classList.remove("material");
           return;

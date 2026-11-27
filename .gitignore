@@ -13,3 +13,5 @@ launch/
 phone.png
 app-icon.png
 *.log
+src-tauri/gen/android/keystore.properties
+src-tauri/gen/apple/

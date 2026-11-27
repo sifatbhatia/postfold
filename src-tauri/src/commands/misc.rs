@@ -207,3 +207,22 @@ pub fn reveal_path(st: St<'_>, path: String) -> Result<()> {
     let _ = path;
     Ok(())
 }
+
+/// macOS 26+: real Liquid Glass behind the window. Returns false where unsupported so the caller falls back to vibrancy.
+#[tauri::command]
+pub fn apply_native_glass(window: tauri::WebviewWindow, enabled: bool) -> bool {
+    #[cfg(target_os = "macos")]
+    {
+        use tauri_plugin_liquid_glass::{GlassMaterialVariant, LiquidGlassConfig, LiquidGlassExt};
+        let glass = window.liquid_glass();
+        if !glass.is_supported() {
+            return false;
+        }
+        glass.set_effect(&window, LiquidGlassConfig { enabled, variant: GlassMaterialVariant::Sidebar, ..Default::default() }).is_ok()
+    }
+    #[cfg(not(target_os = "macos"))]
+    {
+        let _ = (window, enabled);
+        false
+    }
+}
