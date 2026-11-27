@@ -85,7 +85,7 @@ function MessageCard({ m, expanded, onToggle, onReply, last, phone }: { m: Messa
     </>
   );
   return (
-    <div className={cx(phone ? "border-b border-line/70 last:border-b-0" : "rounded-xl border border-line bg-panel", !expanded && !phone && "hover:bg-hover")}>
+    <div data-mid={m.id} className={cx(phone ? "border-b border-line/70 last:border-b-0" : "rounded-xl border border-line bg-panel", !expanded && !phone && "hover:bg-hover")}>
       <div className={cx("flex cursor-default gap-3", phone ? "items-center py-3" : "items-start px-4 py-3")} onClick={onToggle}>
         <Avatar name={m.from.name} email={m.from.address} size={phone ? 36 : 32} color={mine ? acct?.color : undefined} />
         <div className="min-w-0 flex-1">
@@ -183,7 +183,21 @@ export function ThreadView({ tabId, accountId, threadId, rowFolder }: { tabId: s
           setExpanded(open);
           const unseen = r.filter((m) => !m.seen).map((m) => m.id);
           if (unseen.length) markRead(unseen, true);
-          setTimeout(() => scroller.current?.scrollTo({ top: scroller.current.scrollHeight }), 50);
+          // Long conversations open at the start of the latest message (not the very bottom); a single message opens at the top.
+          if (shown.length > 1) {
+            const lastId = shown[shown.length - 1].id;
+            const jump = () => {
+              const sc = scroller.current;
+              const el = sc?.querySelector(`[data-mid="${CSS.escape(lastId)}"]`);
+              if (sc && el) sc.scrollTop += el.getBoundingClientRect().top - sc.getBoundingClientRect().top - 8;
+              return sc?.scrollTop ?? 0;
+            };
+            // Re-align once more after earlier expanded bodies finish sizing, unless the user already scrolled.
+            setTimeout(() => {
+              const at = jump();
+              setTimeout(() => scroller.current?.scrollTop === at && jump(), 450);
+            }, 60);
+          }
         }
       })
       .catch(handleError);

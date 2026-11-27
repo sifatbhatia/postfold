@@ -7,7 +7,36 @@ import { cx } from "../lib/util";
 
 const URL_RE = /(https?:\/\/[^\s<>()"']+)/g;
 
-export function PlainText({ text }: { text: string }) {
+/** Splits a plain-text reply into [new text, quoted history]. Only collapses bottom-posted history with real text above it. */
+export function splitQuote(text: string): [string, string] {
+  const lines = text.split("\n");
+  const i = lines.findIndex((l) => /^\s*>/.test(l));
+  if (i < 0) return [text, ""];
+  if (lines.slice(i).filter((l) => l.trim() && !/^\s*>/.test(l)).length > 3) return [text, ""];
+  let start = i;
+  let k = i - 1;
+  while (k >= 0 && !lines[k].trim()) k--;
+  if (k >= 0 && /:\s*$/.test(lines[k])) {
+    start = k;
+    if (k > 0 && lines[k - 1].trim() && (k < 2 || !lines[k - 2].trim())) start = k - 1;
+  }
+  const head = lines.slice(0, start).join("\n").trimEnd();
+  return head.trim() ? [head, lines.slice(start).join("\n")] : [text, ""];
+}
+
+export function QuoteToggle({ shown, onClick }: { shown: boolean; onClick: () => void }) {
+  return (
+    <button
+      className="mt-2 flex h-5 w-9 items-center justify-center rounded-full bg-sunken text-[13px] leading-none tracking-widest text-muted hover:bg-hover hover:text-fg"
+      title={shown ? "Hide quoted text" : "Show quoted text"}
+      onClick={onClick}
+    >
+      •••
+    </button>
+  );
+}
+
+function Linkified({ text }: { text: string }) {
   const parts = text.split(URL_RE);
   return (
     <div className="selectable whitespace-pre-wrap break-words leading-relaxed">
@@ -23,6 +52,21 @@ export function PlainText({ text }: { text: string }) {
     </div>
   );
 }
+
+export function PlainText({ text }: { text: string }) {
+  const [head, quote] = useMemo(() => splitQuote(text), [text]);
+  const [shown, setShown] = useState(false);
+  return (
+    <div>
+      <Linkified text={quote && !shown ? head : text} />
+      {quote && <QuoteToggle shown={shown} onClick={() => setShown((v) => !v)} />}
+    </div>
+  );
+}
+
+// Quoted history markers from Gmail, Apple Mail, Thunderbird, Yahoo and Outlook.
+const QUOTE_SEL = '.gmail_quote, blockquote[type="cite"], .moz-cite-prefix, .yahoo_quoted, #divRplyFwdMsg, #appendonsend';
+const QUOTE_HIDE = `.gmail_quote, blockquote[type="cite"], .moz-cite-prefix, .yahoo_quoted, #divRplyFwdMsg, #divRplyFwdMsg ~ *, #appendonsend, #appendonsend ~ *`;
 
 function useDarkClass() {
   const [dark, setDark] = useState(() => document.documentElement.classList.contains("dark"));
@@ -57,6 +101,12 @@ export function MessageBody({ html, text, sender }: { html: string; text: string
   const allow = always || loadOnce || allowedList.includes(sender.toLowerCase());
   const remote = useMemo(() => hasRemote(html), [html]);
   const designed = useMemo(() => isDesigned(html), [html]);
+  const [quoted, setQuoted] = useState<"none" | "hidden" | "shown">("none");
+  const toggleQuote = () => {
+    const next = quoted === "hidden" ? "shown" : "hidden";
+    ref.current?.contentDocument?.documentElement.classList.toggle("dm-collapsed", next === "hidden");
+    setQuoted(next);
+  };
   const dark = useDarkClass();
 
   const doc = useMemo(() => {
@@ -70,7 +120,8 @@ export function MessageBody({ html, text, sender }: { html: string; text: string
     });
     const csp = `default-src 'none'; img-src data: ${allow ? "https: http:" : ""}; style-src 'unsafe-inline'; font-src data: ${allow ? "https:" : ""}`;
     const v = (n: string, d: string) => getComputedStyle(document.documentElement).getPropertyValue(n).trim() || d;
-    const base = `html,body{margin:0;padding:0;word-wrap:break-word;overflow-wrap:anywhere;height:auto!important;min-height:0!important}
+    const base = `html.dm-collapsed :is(${QUOTE_HIDE}){display:none!important}
+      html,body{margin:0;padding:0;word-wrap:break-word;overflow-wrap:anywhere;height:auto!important;min-height:0!important}
       body{font:14px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
       @media (pointer:coarse){body{font-size:15px}}
       img{max-width:100%;height:auto}pre{white-space:pre-wrap}`;
@@ -100,8 +151,20 @@ export function MessageBody({ html, text, sender }: { html: string; text: string
       // The initial about:blank document also reports "complete"; only wire up the real srcdoc document, once.
       if (!d || d.URL !== "about:srcdoc") return;
       stop();
+      // Collapse quoted history, unless that would leave nothing visible (a forward or a pure quote).
+      const root = d.documentElement;
+      root.classList.remove("dm-collapsed");
+      if (d.querySelector(QUOTE_SEL)) {
+        root.classList.add("dm-collapsed");
+        if (d.body.innerText.trim()) setQuoted("hidden");
+        else {
+          root.classList.remove("dm-collapsed");
+          setQuoted("none");
+        }
+      } else setQuoted("none");
       // The html box's own height, not scrollHeight: scrollHeight never drops below the frame's viewport, so it feeds back on itself.
-      const measure = () => setHeight(Math.max(40, Math.ceil(d.documentElement.getBoundingClientRect().height)));
+      // Skip while the frame has no width yet (hidden tab, first layout): content wrapped at 0px reports a huge height.
+      const measure = () => f.clientWidth > 0 && setHeight(Math.max(40, Math.ceil(d.documentElement.getBoundingClientRect().height)));
       let lastW = -1;
       // Shrink fixed-width layouts (600px newsletters) to the available width instead of clipping them.
       const fit = () => {
@@ -168,6 +231,7 @@ export function MessageBody({ html, text, sender }: { html: string; text: string
         className={cx("block w-full border-0", designed ? "rounded-xl bg-white" : "bg-transparent")}
         style={{ height }}
       />
+      {quoted !== "none" && <QuoteToggle shown={quoted === "shown"} onClick={toggleQuote} />}
     </div>
   );
 }

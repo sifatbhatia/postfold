@@ -21,3 +21,30 @@
 - Never run naive multi-pair sed/python replacements over .tsx files — a one-pair array collapses to single-char substitution and corrupts the file (happened 3x). Files repaired with `scripts/repair.mjs` may have odd wording — CalendarView/UpNext/MailView/api.ts were repaired this way.
 - The project is NOT a git repo. Consider `git init` before bulk edits.
 - OAuth on Android: loopback flow works, but the token exchange initially failed because the app is backgrounded while Chrome is front — `oauth.rs post_token` now retries with backoff. Verify Google sign-in end-to-end on device after changes.
+
+## CI, signing, release (Nov 2026)
+
+- Repo: github.com/sifatbhatia/daddymail (private). `.github/workflows/build.yml` builds on every push to main:
+  Windows NSIS+MSI, macOS universal DMG (ad-hoc signed, `signingIdentity: "-"`), Android arm64 APK (release-signed),
+  unsigned iOS IPA (`tauri ios init --ci` + `tauri ios build --no-sign`). `v*` tags also publish a GitHub Release.
+- Secrets: ANDROID_KEYSTORE_B64, ANDROID_KEY_PASSWORD, GOOGLE_OAUTH_CLIENT_JSON. The release keystore lives OUTSIDE the
+  repo at `~/.daddymail/release.jks` + `keystore.properties`; copy the properties file to
+  `src-tauri/gen/android/keystore.properties` (git-ignored) for local release builds. Losing the keystore means users must
+  uninstall to update.
+- Don't use android-actions/setup-android (breaks on the removed `tools` package); the runner's preinstalled SDK is used.
+- Test a release (R8-minified) APK next to the debug install: `$env:ORG_GRADLE_PROJECT_dmIdSuffix=".rc"` before
+  `tauri android build --apk`, installs as com.daddymail.app.rc. Release builds aren't webview-debuggable; drive with adb taps.
+- Local IMAP/SMTP: `~/.daddymail/greenmail/greenmail-standalone.jar` (run with the JDK in %LOCALAPPDATA%\Android\jdk17),
+  seed with `node ~/.daddymail/greenmail/seed.mjs` (plain SMTP 3025). `cargo test e2e -- --ignored` passes against it.
+- Screenshot the desktop window without stealing focus: PrintWindow(hwnd, dc, 2) with SetProcessDPIAware (CDP shots show
+  Mica as white). Phone: `adb exec-out screencap -p` (MSYS_NO_PATHCONV=1 in Git Bash).
+
+## UI lessons
+
+- Never createPortal into a DOM node rendered by another React component (crashed the app with removeChild errors).
+  Phone thread/composer actions are `position: fixed` inside their own tab instead, sized by `--appbar-h`/`--safe-t`.
+- Email iframes: observe content with the iframe window's own ResizeObserver and measure
+  `documentElement.getBoundingClientRect().height` (not scrollHeight); a parent-window observer loops every frame.
+- Task due dates and all-day events are calendar dates stored as UTC timestamps: use `utcDateToLocal()` before
+  comparing with local days or formatting.
+- An ErrorBoundary wraps <App/>; a render error shows "Something went wrong" + Reload instead of a blank window.
