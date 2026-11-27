@@ -87,11 +87,19 @@ export function MessageBody({ html, text, sender }: { html: string; text: string
   useEffect(() => {
     const f = ref.current;
     if (!f || !doc) return;
-    let ro: ResizeObserver | undefined;
+    let outer: ResizeObserver | undefined;
+    let inner: ResizeObserver | undefined;
     let raf = 0;
+    const stop = () => {
+      cancelAnimationFrame(raf);
+      outer?.disconnect();
+      inner?.disconnect();
+    };
     const onLoad = () => {
       const d = f.contentDocument;
-      if (!d) return;
+      // The initial about:blank document also reports "complete"; only wire up the real srcdoc document, once.
+      if (!d || d.URL !== "about:srcdoc") return;
+      stop();
       // The html box's own height, not scrollHeight: scrollHeight never drops below the frame's viewport, so it feeds back on itself.
       const measure = () => setHeight(Math.max(40, Math.ceil(d.documentElement.getBoundingClientRect().height)));
       let lastW = -1;
@@ -103,20 +111,23 @@ export function MessageBody({ html, text, sender }: { html: string; text: string
         d.body.style.zoom = "1";
         const sw = d.documentElement.scrollWidth;
         d.body.style.zoom = sw > w + 2 ? String(w / sw) : "1";
-        measure();
       };
-      fit();
-      measure();
-      // Defer to the next frame so resizing the iframe never re-enters the observer callback (avoids RO loop errors).
-      ro = new ResizeObserver(() => {
+      const update = () => {
         cancelAnimationFrame(raf);
         raf = requestAnimationFrame(() => {
           fit();
           measure();
         });
-      });
-      ro.observe(d.body);
-      ro.observe(f);
+      };
+      fit();
+      measure();
+      // Observe content with the frame's own ResizeObserver: a parent-window observer on nodes inside the
+      // iframe document gets re-delivered every frame in Chromium (endless "ResizeObserver loop" errors).
+      const FrameRO = ((f.contentWindow as (Window & typeof globalThis) | null)?.ResizeObserver ?? ResizeObserver) as typeof ResizeObserver;
+      inner = new FrameRO(update);
+      inner.observe(d.documentElement);
+      outer = new ResizeObserver(update);
+      outer.observe(f);
       d.addEventListener("click", (e) => {
         const a = (e.target as HTMLElement).closest("a");
         if (!a) return;
@@ -129,8 +140,7 @@ export function MessageBody({ html, text, sender }: { html: string; text: string
     if (f.contentDocument?.readyState === "complete") onLoad();
     return () => {
       f.removeEventListener("load", onLoad);
-      cancelAnimationFrame(raf);
-      ro?.disconnect();
+      stop();
     };
   }, [doc]);
 

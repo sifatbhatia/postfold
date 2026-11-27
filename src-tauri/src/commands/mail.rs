@@ -593,7 +593,21 @@ pub async fn send_mail(st: St<'_>, out: Outgoing) -> Result<()> {
     upsert_contacts(&st, &all);
 
     if sent_append_needed(&acct.imap_host) {
-        let sent: Option<String> = st.db.with(|c| c.query_row("SELECT path FROM folders WHERE account_id=?1 AND role='sent' LIMIT 1", [&acct.id], |r| r.get(0))).ok();
+        let find_sent = || -> Option<String> { st.db.with(|c| c.query_row("SELECT path FROM folders WHERE account_id=?1 AND role='sent' LIMIT 1", [&acct.id], |r| r.get(0))).ok() };
+        let mut sent = find_sent();
+        if sent.is_none() {
+            // Fresh or self-hosted mailboxes may have no Sent folder yet; create one so sent mail is kept.
+            let (st3, a3) = (st.inner().clone(), acct.id.clone());
+            let _ = st
+                .with_imap(&acct.id, move |s| {
+                    Box::pin(async move {
+                        let _ = s.create("Sent").await;
+                        imap::sync_folders(s, &st3.db, &a3).await
+                    })
+                })
+                .await;
+            sent = find_sent();
+        }
         if let Some(sent) = sent {
             let (st2, a, s2) = (st.inner().clone(), acct.id.clone(), sent.clone());
             let r = st.with_imap(&acct.id, move |s| Box::pin(async move { imap::append(s, &s2, Some("(\\Seen)"), &raw).await })).await;
