@@ -3,7 +3,7 @@ import { listen } from "@tauri-apps/api/event";
 import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { Effect, EffectState, getCurrentWindow } from "@tauri-apps/api/window";
 import { sendNotification } from "@tauri-apps/plugin-notification";
-import { api } from "./lib/api";
+import { errText, api } from "./lib/api";
 import { useStore } from "./lib/store";
 import { TopBar } from "./components/TopBar";
 import { Sidebar } from "./components/Sidebar";
@@ -127,7 +127,12 @@ export default function App() {
       }),
       listen("calendar-changed", () => useStore.getState().refresh().catch(() => {})),
       listen("tasks-changed", () => useStore.getState().refresh().catch(() => {})),
-      listen<string>("sync-error", (e) => useStore.getState().toast(e.payload, { kind: "error" })),
+      listen<string>("sync-error", (e) => {
+        const msg = errText(e.payload.replace(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}:\s*/i, ""));
+        // transient connectivity failures are noise on mobile — mail resyncs when the network returns
+        if (msg.startsWith("Couldn't reach the server")) return;
+        useStore.getState().toast(msg, { kind: "error" });
+      }),
     ];
     return () => {
       subs.forEach((p) => p.then((f) => f()));

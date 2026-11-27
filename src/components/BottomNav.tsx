@@ -25,14 +25,14 @@ export function BottomNav() {
           <button
             key={it.section}
             data-active={active}
+            title={it.label}
             onClick={() => {
               tick();
               go(it.section);
             }}
-            className={cx("bn-item flex h-[52px] flex-1 flex-col items-center justify-center gap-0.5 text-[10.5px] transition-colors", active ? "text-accent" : "text-muted")}
+            className={cx("bn-item flex h-[48px] flex-1 flex-col items-center justify-center transition-colors", active ? "text-accent" : "text-muted")}
           >
             <span className="bn-icon">{it.icon}</span>
-            <span className={cx("bn-label", active && "font-semibold")}>{it.label}</span>
           </button>
         );
       })}
@@ -42,10 +42,9 @@ export function BottomNav() {
           tick();
           setNavOpen(true);
         }}
-        className="bn-item flex h-[52px] flex-1 flex-col items-center justify-center gap-0.5 text-[10.5px] text-muted"
+        className="bn-item flex h-[48px] flex-1 flex-col items-center justify-center text-muted"
       >
         <span className="bn-icon"><Menu size={22} strokeWidth={1.75} /></span>
-        <span className="bn-label">More</span>
       </button>
     </nav>
   );
