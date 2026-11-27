@@ -272,6 +272,16 @@ textarea.field {
   content: attr(data-placeholder);
   color: var(--fg-subtle);
 }
+.compose-body[data-empty="true"] > div:first-child {
+  position: relative;
+}
+.compose-body[data-empty="true"] > div:first-child::before {
+  content: "Write your message…";
+  position: absolute;
+  inset: 0 auto auto 0;
+  color: var(--fg-subtle);
+  pointer-events: none;
+}
 .compose-body blockquote,
 .prose-mail blockquote {
   margin: 8px 0;
@@ -349,9 +359,11 @@ html.mobile [role="button"] {
   contain-intrinsic-size: auto 40px;
 }
 
+/* Phone cards vary in height (chips, tags); skipping offscreen layout there caused scroll jumps and re-measure churn. */
 @media (max-width: 719px) {
   .mail-row {
-    contain-intrinsic-size: auto 72px;
+    content-visibility: visible;
+    contain-intrinsic-size: none;
   }
 }
 }

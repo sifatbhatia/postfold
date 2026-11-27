@@ -278,6 +278,10 @@ html.has-nav.mobile[data-ui="material"] main .overflow-y-auto,
 html.has-nav.mobile[data-ui="fluent"] main .overflow-y-auto {
   padding-bottom: 108px;
 }
+/* Non-scrolling full-height views (calendar month grid) must also clear the floating nav. */
+html.has-nav.mobile main .cal-fill {
+  padding-bottom: calc(var(--safe-b, 0px) + 92px);
+}
 html[data-ui="material"] .bn-item {
   height: auto;
   gap: 4px;

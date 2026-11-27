@@ -3,14 +3,14 @@ import { format } from "date-fns";
 import { Calendar, Check, ChevronDown, ChevronRight, Flag, ListTodo, Mail, Plus, Trash2 } from "lucide-react";
 import { api, type TaskList, type TaskRow } from "../lib/api";
 import { useStore } from "../lib/store";
-import { cx, dayStart, nowSec, parseQuickDate } from "../lib/util";
+import { cx, dayStart, nowSec, parseQuickDate, utcDateToLocal } from "../lib/util";
 import { Empty } from "./ui";
 
 const toInput = (ts: number) => (ts ? new Date(ts * 1000).toISOString().slice(0, 10) : "");
 const fromInput = (s: string) => (s ? Math.floor(Date.parse(s + "T12:00:00Z") / 1000) : 0);
 const dueLabel = (due: number) => {
   const d0 = dayStart(nowSec());
-  const dd = Math.floor(new Date(toInput(due) + "T00:00:00").getTime() / 1000);
+  const dd = utcDateToLocal(due);
   const diff = Math.round((dd - d0) / 86400);
   if (diff === 0) return "Today";
   if (diff === 1) return "Tomorrow";
@@ -52,13 +52,13 @@ export function TasksView() {
   }, [version]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const today = dayStart(nowSec());
-  const visible = tasks.filter((t) => (listId === "all" ? true : listId === "today" ? !t.done && t.due > 0 && t.due < today + 86400 * 1.5 && dayStart(t.due) <= today : t.listId === listId));
+  const visible = tasks.filter((t) => (listId === "all" ? true : listId === "today" ? !t.done && t.due > 0 && utcDateToLocal(t.due) <= today : t.listId === listId));
   const groups = useMemo(() => {
     const g: { label: string; items: TaskRow[]; overdue?: boolean }[] = [
       { label: "Overdue", items: [], overdue: true }, { label: "Today", items: [] }, { label: "Upcoming", items: [] }, { label: "No date", items: [] },
     ];
     for (const t of visible.filter((t) => !t.done)) {
-      const d = t.due ? dayStart(t.due) : 0;
+      const d = t.due ? utcDateToLocal(t.due) : 0;
       if (!t.due) g[3].items.push(t);
       else if (d < today) g[0].items.push(t);
       else if (d === today) g[1].items.push(t);
@@ -138,6 +138,17 @@ export function TasksView() {
               onChange={(e) => setText(e.target.value)}
               onKeyDown={(e) => e.key === "Enter" && add()}
             />
+          </div>
+          <div className="chips-scroll flex shrink-0 gap-1 overflow-x-auto px-3 pb-1 min-[720px]:hidden">
+            {[{ id: "all", name: "All" }, { id: "today", name: "Today" }, ...lists].map((l) => (
+              <button
+                key={l.id}
+                onClick={() => setListId(l.id)}
+                className={cx("h-8 shrink-0 whitespace-nowrap rounded-full px-3.5 text-[13px]", listId === l.id ? "bg-selected font-semibold" : "text-muted hover:bg-hover")}
+              >
+                {l.name}
+              </button>
+            ))}
           </div>
           <div className="min-h-0 flex-1 overflow-y-auto pb-6">
             {visible.length === 0 ? (

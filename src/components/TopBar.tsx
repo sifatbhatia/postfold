@@ -84,7 +84,7 @@ export function TopBar({ minimal }: { minimal?: boolean }) {
           {activeInfo?.kind === "thread" && isMobile ? (
             <div className="flex-1" />
           ) : (
-            <div {...drag} className="appbar-title min-w-0 flex-1 truncate px-1 text-[15px] font-semibold tracking-tight">{inThread ? activeInfo?.title ?? "" : homeTitle}</div>
+            <div {...drag} className={cx("appbar-title min-w-0 flex-1 truncate px-1 text-[15px] font-semibold tracking-tight", isMobile && activeInfo?.kind === "compose" && "pr-44")}>{inThread ? activeInfo?.title ?? "" : homeTitle}</div>
           )}
           {!inThread && (
             <div className="ml-auto flex items-center gap-1">

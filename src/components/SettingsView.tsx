@@ -6,7 +6,7 @@ import { Bell, Bot, Keyboard, KeyRound, Loader2, Mail, Palette, Plus, Star, Tags
 import { api, type Account, type Contact, type TagRule } from "../lib/api";
 import { useStore } from "../lib/store";
 import { cx } from "../lib/util";
-import { hasCustomChrome, isMac, isMaterial, ui, useIsCompact } from "../lib/platform";
+import { hasCustomChrome, isMac, isMaterial, isMobile, ui, useIsCompact } from "../lib/platform";
 import { M3_SEEDS } from "../lib/m3theme";
 import { AccountSetup } from "./AccountSetup";
 import { Avatar, Kbd, Modal, Toggle } from "./ui";
@@ -292,7 +292,7 @@ function Appearance() {
       )}
       <Row title="Interface style" hint="Preview another platform's design language. Auto uses the native one.">
         <select
-          className="field w-36"
+          className="field w-44"
           value={localStorage.getItem("dm.ui") ?? "auto"}
           onChange={(e) => {
             if (e.target.value === "auto") localStorage.removeItem("dm.ui");
@@ -323,7 +323,7 @@ function Notifications() {
   return (
     <div>
       <h2 className="mb-2 text-[16px] font-semibold">Notifications</h2>
-      <Row title="New mail notifications" hint="Desktop notification when new unread mail arrives in an inbox.">
+      <Row title="New mail notifications" hint="Notify me when new unread mail arrives in an inbox.">
         <Toggle checked={settings["notifications"] !== "false"} onChange={(b) => setSetting("notifications", String(b))} />
       </Row>
       <Row title="Event reminders" hint="Notify 10 minutes before a calendar event.">
@@ -358,8 +358,8 @@ export function SettingsView() {
     <div className={cx("flex h-full", compact && "flex-col")}>
       <div className={cx("shrink-0", compact ? "chips-scroll flex gap-1 overflow-x-auto border-b border-line px-3 py-2" : "w-[200px] space-y-0.5 border-r border-line p-3")}>
         {!compact && <div className="px-2 pb-2 text-[15px] font-semibold">Settings</div>}
-        {PAGES.map((p) => (
-          <button key={p.id} onClick={() => go("settings", { settingsPage: p.id })} className={cx("flex h-8 items-center gap-2.5 rounded-lg px-2.5 [@media(pointer:coarse)]:h-10", compact ? "shrink-0 whitespace-nowrap" : "w-full", page === p.id || (page === "add-account" && p.id === "accounts") ? "bg-selected font-medium" : "hover:bg-hover")}>
+        {PAGES.filter((p) => !(p.id === "shortcuts" && isMobile)).map((p) => (
+          <button key={p.id} ref={page === p.id && compact ? (el) => el?.scrollIntoView({ inline: "center", block: "nearest" }) : undefined} onClick={() => go("settings", { settingsPage: p.id })} className={cx("flex h-8 items-center gap-2.5 rounded-lg px-2.5 [@media(pointer:coarse)]:h-10", compact ? "shrink-0 whitespace-nowrap" : "w-full", page === p.id || (page === "add-account" && p.id === "accounts") ? "bg-selected font-medium" : "hover:bg-hover")}>
             <span className="text-muted">{p.icon}</span>
             {p.label}
           </button>

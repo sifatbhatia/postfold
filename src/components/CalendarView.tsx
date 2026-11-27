@@ -355,7 +355,7 @@ export function CalendarView() {
         </div>
 
         {view === "month" ? (
-          <div className="flex min-h-0 flex-1 flex-col px-3 pb-3">
+          <div className="cal-fill flex min-h-0 flex-1 flex-col px-3 pb-3 max-md:px-1">
             <div className="grid grid-cols-7 border-b border-line text-center text-[11px] font-medium uppercase text-subtle">
               {["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((d) => <div key={d} className="py-1.5">{d}</div>)}
             </div>
@@ -371,7 +371,7 @@ export function CalendarView() {
                     {all.slice(0, 3).map(({ e, t }) => (
                       <button key={e.id} onClick={() => openEvent(e)} className="mb-0.5 flex w-full items-center gap-1 truncate rounded px-1 text-left text-[11.5px] hover:brightness-95" style={{ background: colorOf(e) + "26", color: "var(--fg)" }}>
                         <span className="size-1.5 shrink-0 rounded-full" style={{ background: colorOf(e) }} />
-                        {t && <span className="text-muted">{t}</span>}
+                        {t && <span className="text-muted max-md:hidden">{t}</span>}
                         <span className="truncate">{e.title}</span>
                       </button>
                     ))}
@@ -388,7 +388,7 @@ export function CalendarView() {
                 const { allDay } = eventsForDay(events, d);
                 return (
                   <div key={d.toISOString()} className="min-w-0 flex-1 border-l border-line px-1 pb-1">
-                    <div className="flex items-center justify-center gap-1.5 py-1.5">
+                    <div className="flex items-center justify-center gap-1.5 py-1.5 max-md:flex-col max-md:gap-0.5">
                       <span className="text-[11px] uppercase text-subtle">{format(d, "EEE")}</span>
                       <span className={cx("grid size-6 place-items-center rounded-full text-[13px] font-medium", isToday(d) && "bg-accent text-accent-fg")}>{d.getDate()}</span>
                     </div>

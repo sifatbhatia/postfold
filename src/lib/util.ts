@@ -38,6 +38,12 @@ export function relDay(ts: number): string {
 export const nowSec = () => Math.floor(Date.now() / 1000);
 export const dayStart = (ts: number) => Math.floor(startOfDay(ms(ts)).getTime() / 1000);
 
+/** Task due dates and all-day events are calendar dates stored as UTC timestamps; map one to local midnight of that same date. */
+export const utcDateToLocal = (ts: number) => {
+  const d = new Date(ts * 1000);
+  return Math.floor(new Date(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()).getTime() / 1000);
+};
+
 export function initials(name: string, email = ""): string {
   const src = (name || email.split("@")[0] || "?").replace(/[<>"()]/g, "").trim();
   const parts = src.split(/[\s._-]+/).filter(Boolean);
@@ -114,7 +120,7 @@ export function parseQuickDate(input: string): { title: string; due: number } {
     if (add === 0) add = 7;
     d.setDate(d.getDate() + add);
   }
-  return { title: s.slice(0, m.index).trim() || s, due: Math.floor(d.getTime() / 1000) };
+  return { title: s.slice(0, m.index).trim() || s, due: Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate(), 12) / 1000) };
 }
 
 /** When a message's subject is the first line of its body, the preview repeats it; strip the overlap. */

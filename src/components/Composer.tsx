@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import DOMPurify from "dompurify";
 import { ask } from "@tauri-apps/plugin-dialog";
-import { isMobile, useIsPhone } from "../lib/platform";
+import { isMobile, useIsCompact, useIsPhone } from "../lib/platform";
 import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { Bold, Italic, Link2, List, ListOrdered, Loader2, Paperclip, Quote, RemoveFormatting, Send, Sparkles, Strikethrough, Trash2, Underline, X } from "lucide-react";
 import { api, type Addr, type OutAttachment } from "../lib/api";
@@ -18,6 +18,8 @@ const baseName = (p: string) => p.split(/[\\/]/).pop() ?? p;
 export function Composer({ tabId, init }: { tabId: string; init: ComposeInit }) {
   const { accounts, settings, closeTab, patchTab, handleError, toast, refresh } = useStore();
   const phone = useIsPhone();
+  const compactUi = useIsCompact();
+  const barMode = isMobile && compactUi;
   const [accountId, setAccountId] = useState(init.accountId ?? accounts[0]?.id ?? "");
   const [to, setTo] = useState<Addr[]>(init.to ?? []);
   const [cc, setCc] = useState<Addr[]>(init.cc ?? []);
@@ -41,9 +43,17 @@ export function Composer({ tabId, init }: { tabId: string; init: ComposeInit }) 
   const acct = accounts.find((a) => a.id === accountId);
   const aiOn = !!settings["ai.api_key"] || !!settings["ai.base_url"];
 
+  // The caret line is an empty <div><br></div> (signature/quote below it), so :empty never matches; flag it ourselves.
+  const syncEmpty = () => {
+    const ed = editor.current;
+    const f = ed?.firstChild;
+    ed?.setAttribute("data-empty", String(!!f && f.nodeName === "DIV" && !f.textContent && !(f as HTMLElement).querySelector("img")));
+  };
+
   useEffect(() => {
     if (!editor.current) return;
     editor.current.innerHTML = init.bodyHtml ?? `<div><br></div>${sigHtml(acct)}`;
+    syncEmpty();
     if (!init.to?.length) return;
     const r = document.createRange();
     r.setStart(editor.current, 0);
@@ -94,6 +104,7 @@ export function Composer({ tabId, init }: { tabId: string; init: ComposeInit }) 
   }, [outgoing, patchTab, tabId, sending]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const touch = useCallback(() => {
+    syncEmpty();
     dirty.current = true;
     clearTimeout(timer.current);
     timer.current = setTimeout(saveDraftNow, 3000);
@@ -280,7 +291,16 @@ export function Composer({ tabId, init }: { tabId: string; init: ComposeInit }) 
   return (
     <div className={cx("flex h-full min-w-0 flex-col", sending && "pointer-events-none opacity-70")}>
       <input ref={fileInput} type="file" multiple className="hidden" onChange={(e) => onFiles(e.target.files)} />
-      <div className="flex shrink-0 items-center justify-between border-b border-line px-5 py-2 max-md:px-3">
+      {barMode && (
+        <div className="fixed right-0 z-[31] flex items-center gap-1" style={{ top: "var(--safe-t, 0px)", height: "calc(var(--appbar-h, 48px) - var(--safe-t, 0px))", paddingRight: "calc(var(--safe-r, 0px) + 8px)" }}>
+          <button className="icon-btn" title="Attach files" onClick={attach}><Paperclip size={18} /></button>
+          <button className="icon-btn" title="Discard" onClick={discard}><Trash2 size={18} /></button>
+          <button className="btn btn-primary px-4!" onClick={doSend} disabled={sending}>
+            {sending ? <Loader2 size={15} className="spin" /> : <Send size={15} />} Send
+          </button>
+        </div>
+      )}
+      <div className={cx("flex shrink-0 items-center justify-between border-b border-line px-5 py-2 max-md:px-3", barMode && "hidden")}>
         <div className="flex items-center gap-2 text-[15px] font-semibold">
           <span className="max-md:hidden">New message</span>
           <span className="text-[12px] font-normal text-muted">{status}</span>
@@ -342,8 +362,8 @@ export function Composer({ tabId, init }: { tabId: string; init: ComposeInit }) 
         {tb(<Quote size={14} />, "Quote", () => exec("formatBlock", "blockquote"))}
         {tb(<Link2 size={14} />, "Insert link", openLink)}
         {!phone && tb(<RemoveFormatting size={14} />, "Clear formatting", () => exec("removeFormat"))}
-        <span className="mx-1 h-4 w-px bg-line" />
-        {tb(<Paperclip size={14} />, "Attach files", attach)}
+        {!barMode && <span className="mx-1 h-4 w-px bg-line" />}
+        {!barMode && tb(<Paperclip size={14} />, "Attach files", attach)}
         {aiOn && (
           <MenuButton
             trigger={(p) => (
@@ -361,6 +381,7 @@ export function Composer({ tabId, init }: { tabId: string; init: ComposeInit }) 
             )}
           </MenuButton>
         )}
+        {barMode && status && <span className="ml-auto shrink-0 whitespace-nowrap pl-2 pr-1 text-[12px] text-muted">{status}</span>}
         {linkOpen && (
           <div className="menu pop absolute left-40 top-9 z-20 flex items-center gap-1 p-1.5 max-md:left-2 max-md:right-2">
             <input ref={linkInput} className="field h-7 w-64 max-md:w-auto max-md:min-w-0 max-md:flex-1" placeholder="https://" onKeyDown={(e) => { if (e.key === "Enter") applyLink((e.target as HTMLInputElement).value); if (e.key === "Escape") setLinkOpen(false); }} />

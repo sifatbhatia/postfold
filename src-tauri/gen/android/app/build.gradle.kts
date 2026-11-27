@@ -58,6 +58,8 @@ android {
         }
         getByName("release") {
             signingConfigs.findByName("release")?.let { signingConfig = it }
+            // Optional side-by-side install for testing a release build next to a debug one (ORG_GRADLE_PROJECT_dmIdSuffix=.rc).
+            (project.findProperty("dmIdSuffix") as String?)?.let { applicationIdSuffix = it }
             optimization {
                enable = true
             }
