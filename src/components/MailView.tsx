@@ -266,6 +266,7 @@ function Row({
 
 export function MailView({ mode }: { mode: "mail" | "inbox" | "folder" }) {
   const { accounts, folders, tags, counts, scopeAccount, setScope, mailView, setMailView, folderSel, search, setSearch, searchOpen, settings, openThread, openCompose, setSelected, selected, activeTab, handleError, toast, syncing } = useStore();
+  const phoneUi = useIsPhone();
   const [limit, setLimit] = useState(80);
   const [cursor, setCursor] = useState(0);
   const [unreadOnly, setUnreadOnly] = useState(false);
@@ -525,13 +526,13 @@ export function MailView({ mode }: { mode: "mail" | "inbox" | "folder" }) {
       </div>
 
       {searchOpen && (
-        <div className="px-5 pb-2">
-          <div className="flex items-center gap-2 rounded-lg border border-line-strong bg-sunken px-2.5">
-            <Search size={14} className="text-muted" />
+        <div className="px-5 pb-2 max-md:px-3 max-md:pt-1">
+          <div className="flex items-center gap-2 rounded-lg border border-line-strong bg-sunken px-2.5 max-md:h-12 max-md:rounded-full max-md:border-0 max-md:pl-4 max-md:pr-1">
+            <Search size={phoneUi ? 18 : 14} className="shrink-0 text-muted" />
             <input
               ref={searchRef}
-              className="h-8 flex-1 bg-transparent outline-none"
-              placeholder="Search mail   (from:  is:unread  is:starred  has:attachment)"
+              className="h-8 min-w-0 flex-1 bg-transparent outline-none"
+              placeholder={phoneUi ? "Search mail" : "Search mail   (from:  is:unread  is:starred  has:attachment)"}
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               onKeyDown={(e) => e.key === "Escape" && setSearch("", false)}

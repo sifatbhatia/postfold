@@ -66,10 +66,11 @@ jobs:
         with: { node-version: 22, cache: npm }
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 17 }
-      - uses: android-actions/setup-android@v3
-      - name: NDK
+      - name: Android SDK (preinstalled on the runner) + NDK
         run: |
-          sdkmanager --install "ndk;27.2.12479018"
+          SDKM=$(ls -d "$ANDROID_HOME"/cmdline-tools/*/bin | sort -V | tail -1)/sdkmanager
+          yes | "$SDKM" --licenses >/dev/null || true
+          "$SDKM" --install "ndk;27.2.12479018" "platforms;android-37.0" "build-tools;36.0.0" "platform-tools" >/dev/null
           echo "NDK_HOME=$ANDROID_HOME/ndk/27.2.12479018" >> "$GITHUB_ENV"
       - uses: dtolnay/rust-toolchain@stable
         with: { targets: aarch64-linux-android }

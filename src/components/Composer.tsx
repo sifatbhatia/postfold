@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import DOMPurify from "dompurify";
 import { ask } from "@tauri-apps/plugin-dialog";
-import { isMobile } from "../lib/platform";
+import { isMobile, useIsPhone } from "../lib/platform";
 import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { Bold, Italic, Link2, List, ListOrdered, Loader2, Paperclip, Quote, RemoveFormatting, Send, Sparkles, Strikethrough, Trash2, Underline, X } from "lucide-react";
 import { api, type Addr, type OutAttachment } from "../lib/api";
@@ -17,6 +17,7 @@ const baseName = (p: string) => p.split(/[\\/]/).pop() ?? p;
 
 export function Composer({ tabId, init }: { tabId: string; init: ComposeInit }) {
   const { accounts, settings, closeTab, patchTab, handleError, toast, refresh } = useStore();
+  const phone = useIsPhone();
   const [accountId, setAccountId] = useState(init.accountId ?? accounts[0]?.id ?? "");
   const [to, setTo] = useState<Addr[]>(init.to ?? []);
   const [cc, setCc] = useState<Addr[]>(init.cc ?? []);
@@ -330,17 +331,17 @@ export function Composer({ tabId, init }: { tabId: string; init: ComposeInit }) 
         </div>
       </div>
 
-      <div className="relative flex shrink-0 items-center gap-0.5 px-4 py-1.5">
+      <div className="chips-scroll relative flex shrink-0 items-center gap-0.5 overflow-x-auto px-4 py-1.5 max-md:px-2">
         {tb(<Bold size={14} />, "Bold (Ctrl+B)", () => exec("bold"))}
         {tb(<Italic size={14} />, "Italic (Ctrl+I)", () => exec("italic"))}
         {tb(<Underline size={14} />, "Underline (Ctrl+U)", () => exec("underline"))}
-        {tb(<Strikethrough size={14} />, "Strikethrough", () => exec("strikeThrough"))}
+        {!phone && tb(<Strikethrough size={14} />, "Strikethrough", () => exec("strikeThrough"))}
         <span className="mx-1 h-4 w-px bg-line" />
         {tb(<List size={14} />, "Bulleted list", () => exec("insertUnorderedList"))}
         {tb(<ListOrdered size={14} />, "Numbered list", () => exec("insertOrderedList"))}
         {tb(<Quote size={14} />, "Quote", () => exec("formatBlock", "blockquote"))}
         {tb(<Link2 size={14} />, "Insert link", openLink)}
-        {tb(<RemoveFormatting size={14} />, "Clear formatting", () => exec("removeFormat"))}
+        {!phone && tb(<RemoveFormatting size={14} />, "Clear formatting", () => exec("removeFormat"))}
         <span className="mx-1 h-4 w-px bg-line" />
         {tb(<Paperclip size={14} />, "Attach files", attach)}
         {aiOn && (
@@ -361,14 +362,14 @@ export function Composer({ tabId, init }: { tabId: string; init: ComposeInit }) 
           </MenuButton>
         )}
         {linkOpen && (
-          <div className="menu pop absolute left-40 top-9 z-20 flex items-center gap-1 p-1.5">
-            <input ref={linkInput} className="field h-7 w-64" placeholder="https://" onKeyDown={(e) => { if (e.key === "Enter") applyLink((e.target as HTMLInputElement).value); if (e.key === "Escape") setLinkOpen(false); }} />
+          <div className="menu pop absolute left-40 top-9 z-20 flex items-center gap-1 p-1.5 max-md:left-2 max-md:right-2">
+            <input ref={linkInput} className="field h-7 w-64 max-md:w-auto max-md:min-w-0 max-md:flex-1" placeholder="https://" onKeyDown={(e) => { if (e.key === "Enter") applyLink((e.target as HTMLInputElement).value); if (e.key === "Escape") setLinkOpen(false); }} />
             <button className="btn h-7" onClick={() => applyLink(linkInput.current?.value ?? "")}>Add</button>
           </div>
         )}
       </div>
 
-      <div className="min-h-0 flex-1 overflow-y-auto px-5 pb-4">
+      <div className="min-h-0 flex-1 overflow-y-auto px-5 pb-4 max-md:px-4">
         <div
           ref={editor}
           contentEditable

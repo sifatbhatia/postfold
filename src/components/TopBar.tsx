@@ -81,7 +81,11 @@ export function TopBar({ minimal }: { minimal?: boolean }) {
           ) : (
             <button className="icon-btn" title="Menu" onClick={() => useStore.getState().setNavOpen(true)}><Menu size={18} /></button>
           )}
-          <div {...drag} className="appbar-title min-w-0 flex-1 truncate px-1 text-[15px] font-semibold tracking-tight">{inThread ? activeInfo?.title ?? "" : homeTitle}</div>
+          {activeInfo?.kind === "thread" && isMobile ? (
+            <div className="flex-1" />
+          ) : (
+            <div {...drag} className="appbar-title min-w-0 flex-1 truncate px-1 text-[15px] font-semibold tracking-tight">{inThread ? activeInfo?.title ?? "" : homeTitle}</div>
+          )}
           {!inThread && (
             <div className="ml-auto flex items-center gap-1">
               <button className="icon-btn" title="Search" onClick={() => { go("mail"); setSearch("", true); }}><Search size={17} /></button>
