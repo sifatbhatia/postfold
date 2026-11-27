@@ -1,0 +1,610 @@
+/*
+  Native design languages, selected by <html data-ui="fluent | material | glass">.
+  Tokens (--bg-*, --fg*, --accent, radii, fonts) are re-mapped per platform so every component picks them up;
+  the rules below only add what tokens cannot express (shape, state layers, navigation chrome, motion).
+*/
+
+:root {
+  --spring-fast: linear(0, 0.1031, 0.3274, 0.5757, 0.7906, 0.947, 1.0423, 1.0863, 1.0942, 1.0808, 1.0584, 1.0352, 1.016, 1.0025, 0.9947, 0.9914, 0.9912, 0.9928, 0.995, 0.9971, 0.9988, 1, 1.0006, 1.0008, 1.0008, 1.0006, 1.0004, 1.0002, 1);
+  --spring-default: linear(0, 0.1149, 0.3391, 0.5634, 0.7427, 0.8678, 0.9456, 0.9883, 1.0082, 1.0147, 1.0145, 1.0115, 1.0079, 1.0049, 1.0027, 1.0012, 1.0004, 1, 0.9998, 0.9998, 0.9998, 0.9999, 0.9999, 0.9999, 1, 1, 1, 1, 1);
+  --spring-glass: linear(0, 0.096, 0.2982, 0.5178, 0.7083, 0.8517, 0.9475, 1.0035, 1.0303, 1.0383, 1.0356, 1.0282, 1.0197, 1.0122, 1.0064, 1.0025, 1.0001, 0.9989, 0.9985, 0.9986, 0.9989, 0.9992, 0.9995, 0.9997, 0.9999, 1, 1, 1.0001, 1);
+}
+
+/* ============================================================ FLUENT 2 (Windows 11, Linux) */
+html[data-ui="fluent"] {
+  --font-sans: "Segoe UI Variable Text", "Segoe UI", "Inter Variable", system-ui, sans-serif;
+  --radius-md: 4px;
+  --radius-lg: 4px;
+  --radius-xl: 8px;
+  --radius-2xl: 8px;
+}
+@supports (color: AccentColor) {
+  html[data-ui="fluent"][data-os="windows"] {
+    --accent: AccentColor;
+    --accent-fg: AccentColorText;
+  }
+  html.dark[data-ui="fluent"][data-os="windows"] {
+    --accent: color-mix(in srgb, AccentColor 62%, white);
+    --accent-fg: #000000;
+  }
+}
+html[data-ui="fluent"] .btn {
+  height: 32px;
+  border-radius: 4px;
+  padding: 0 12px;
+  border-bottom-color: color-mix(in srgb, var(--line-strong) 70%, var(--fg-muted));
+  font-weight: 400;
+}
+html[data-ui="fluent"] .btn-primary {
+  font-weight: 600;
+}
+html[data-ui="fluent"] .icon-btn {
+  width: 32px;
+  height: 32px;
+  border-radius: 4px;
+}
+html[data-ui="fluent"] .field {
+  height: 32px;
+  border-radius: 4px;
+  border-bottom-color: var(--fg-muted);
+}
+html[data-ui="fluent"] .field:focus {
+  box-shadow: inset 0 -1px 0 var(--accent);
+  border-bottom-color: var(--accent);
+}
+html[data-ui="fluent"] .menu {
+  border-radius: 8px;
+  padding: 4px;
+  box-shadow: 0 8px 16px rgba(0, 0, 0, 0.16), 0 0 2px rgba(0, 0, 0, 0.12);
+}
+html[data-ui="fluent"] .menu-item {
+  height: 32px;
+  border-radius: 4px;
+}
+html[data-ui="fluent"] button:focus-visible,
+html[data-ui="fluent"] input:focus-visible,
+html[data-ui="fluent"] select:focus-visible {
+  outline: 2px solid var(--fg);
+  outline-offset: 1px;
+}
+/* NavigationView: selected item shows a short accent pill on the leading edge */
+html[data-ui="fluent"] [data-active="true"] {
+  position: relative;
+}
+html[data-ui="fluent"] [data-active="true"]::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 50%;
+  width: 3px;
+  height: 16px;
+  border-radius: 2px;
+  background: var(--accent);
+  transform: translateY(-50%);
+  animation: fluent-pill 0.25s cubic-bezier(0.55, 0.55, 0, 1);
+}
+@keyframes fluent-pill {
+  from {
+    transform: translateY(-50%) scaleY(0.2);
+    opacity: 0;
+  }
+}
+
+/* ============================================================ MATERIAL 3 EXPRESSIVE (Android) */
+html[data-ui="material"] {
+  --font-sans: "Roboto Flex Variable", "Roboto Flex", Roboto, system-ui, sans-serif;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 28px;
+  --radius-2xl: 28px;
+  --radius-3xl: 48px;
+}
+html[data-ui="material"] body {
+  font-size: 14px;
+  letter-spacing: 0;
+  line-height: 1.45;
+}
+html[data-ui="material"] .btn {
+  height: 40px;
+  padding: 0 24px;
+  border-radius: 9999px;
+  border: 1px solid var(--line-strong);
+  background: transparent;
+  color: var(--accent);
+  font-weight: 500;
+  letter-spacing: 0.1px;
+  justify-content: center;
+  transition: background 0.2s, border-radius 0.35s var(--spring-fast), transform 0.35s var(--spring-fast);
+}
+html[data-ui="material"] .btn:hover {
+  background: color-mix(in srgb, var(--accent) 8%, transparent);
+}
+html[data-ui="material"] .btn:active {
+  transform: scale(0.97);
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+}
+html[data-ui="material"] .btn-primary {
+  background: var(--accent);
+  border-color: transparent;
+  color: var(--accent-fg);
+}
+html[data-ui="material"] .btn-primary:hover {
+  background: color-mix(in srgb, var(--accent) 92%, var(--fg));
+}
+html[data-ui="material"] .btn-danger {
+  color: var(--danger);
+}
+html[data-ui="material"] .icon-btn {
+  width: 40px;
+  height: 40px;
+  border-radius: 9999px;
+  transition: background 0.2s, transform 0.35s var(--spring-fast), border-radius 0.35s var(--spring-fast);
+}
+html[data-ui="material"] .icon-btn:active {
+  transform: scale(0.9);
+  border-radius: 14px;
+  background: var(--bg-selected);
+}
+html[data-ui="material"] .icon-btn.active {
+  background: var(--m3-secondary-container, var(--bg-selected));
+  color: var(--m3-on-secondary-container, var(--fg));
+}
+html[data-ui="material"] .field {
+  height: 48px;
+  border-radius: 12px;
+  padding: 0 16px;
+  border: 1px solid var(--line-strong);
+  background: transparent;
+}
+html[data-ui="material"] textarea.field {
+  padding: 12px 16px;
+}
+html[data-ui="material"] .field:focus {
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+html[data-ui="material"] .menu {
+  border: none;
+  border-radius: 16px;
+  padding: 8px 0;
+  background: var(--m3-surface-container, var(--bg-panel));
+  box-shadow: 0 2px 6px 2px rgba(0, 0, 0, 0.15), 0 1px 2px rgba(0, 0, 0, 0.3);
+}
+html[data-ui="material"] .menu-item {
+  height: 48px;
+  border-radius: 0;
+  padding: 0 16px;
+}
+html[data-ui="material"] .kbd {
+  display: none;
+}
+html[data-ui="material"] ::selection {
+  background: color-mix(in srgb, var(--accent) 35%, transparent);
+}
+
+/* top app bar */
+html[data-ui="material"] .appbar {
+  background: var(--bg-app);
+}
+html[data-ui="material"] .appbar-row {
+  height: 64px !important;
+}
+html[data-ui="material"] .appbar-title {
+  font-size: 22px;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+
+/* On mobile the top app bar floats over scrolling content with a frosted blur. */
+html.mobile {
+  --appbar-h: calc(48px + var(--safe-t, 0px));
+}
+html.mobile[data-ui="material"] {
+  --appbar-h: calc(64px + var(--safe-t, 0px));
+}
+html.mobile[data-ui="glass"] {
+  --appbar-h: calc(52px + var(--safe-t, 0px));
+}
+html.mobile .appbar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 30;
+}
+html.mobile[data-ui="material"] .appbar {
+  background: color-mix(in srgb, var(--m3-surface, var(--bg-app)) 78%, transparent);
+  -webkit-backdrop-filter: blur(24px) saturate(1.5);
+  backdrop-filter: blur(24px) saturate(1.5);
+}
+html.mobile[data-ui="fluent"] .appbar {
+  background: color-mix(in srgb, var(--bg-app) 72%, transparent);
+  -webkit-backdrop-filter: blur(24px) saturate(1.5);
+  backdrop-filter: blur(24px) saturate(1.5);
+}
+html.mobile[data-ui="glass"] .appbar {
+  background: transparent;
+}
+
+/* M3 expressive switch */
+html[data-ui="material"] button[role="switch"] {
+  width: 52px;
+  height: 32px;
+  border-radius: 9999px;
+  border: 2px solid var(--line-strong);
+  background: var(--m3-surface-container, var(--bg-sunken));
+  transition: background 0.2s, border-color 0.2s;
+}
+html[data-ui="material"] button[role="switch"][aria-checked="true"] {
+  background: var(--accent);
+  border-color: transparent;
+}
+html[data-ui="material"] button[role="switch"] > span {
+  width: 16px;
+  height: 16px;
+  top: 6px;
+  left: 6px;
+  background: var(--fg-muted);
+  box-shadow: none;
+  transition: left 0.25s var(--spring-fast), width 0.25s var(--spring-fast), height 0.25s var(--spring-fast), top 0.25s var(--spring-fast), background 0.2s;
+}
+html[data-ui="material"] button[role="switch"][aria-checked="true"] > span {
+  width: 24px;
+  height: 24px;
+  top: 2px;
+  left: 22px;
+  background: var(--accent-fg);
+}
+html[data-ui="material"] button[role="switch"]:active > span {
+  width: 28px;
+}
+
+/* navigation bar: frosted, floating over the content edge */
+html[data-ui="material"] .bottom-nav {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 25;
+  background: color-mix(in srgb, var(--m3-surface-container, var(--bg-panel)) 82%, transparent);
+  -webkit-backdrop-filter: blur(26px) saturate(1.6);
+  backdrop-filter: blur(26px) saturate(1.6);
+  border-top: 0.5px solid color-mix(in srgb, var(--line) 60%, transparent);
+  padding-top: 12px;
+  padding-bottom: calc(var(--safe-b) + 16px);
+}
+html.has-nav.mobile[data-ui="material"] main .overflow-y-auto,
+html.has-nav.mobile[data-ui="fluent"] main .overflow-y-auto {
+  padding-bottom: 108px;
+}
+html[data-ui="material"] .bn-item {
+  height: auto;
+  gap: 4px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--fg-muted);
+}
+html[data-ui="material"] .bn-icon {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 32px;
+  border-radius: 16px;
+  position: relative;
+}
+html[data-ui="material"] .bn-icon::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 16px;
+  background: var(--m3-secondary-container, var(--bg-selected));
+  transform: scaleX(0.3);
+  opacity: 0;
+  transition: transform 0.5s var(--spring-fast), opacity 0.15s linear;
+}
+html[data-ui="material"] .bn-icon > * {
+  position: relative;
+}
+html[data-ui="material"] .bn-item[data-active="true"] {
+  color: var(--fg);
+}
+html[data-ui="material"] .bn-item[data-active="true"] .bn-icon::before {
+  transform: scaleX(1);
+  opacity: 1;
+}
+html[data-ui="material"] .bn-item[data-active="true"] .bn-icon {
+  color: var(--m3-on-secondary-container, var(--fg));
+}
+html[data-ui="material"] .bn-item:active .bn-icon::before {
+  transform: scaleX(1.08);
+  opacity: 0.6;
+}
+
+/* extended FAB */
+.m3-fab {
+  position: fixed;
+  right: 16px;
+  bottom: calc(var(--safe-b) + 108px);
+  z-index: 30;
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  height: 56px;
+  padding: 0 20px 0 16px;
+  border-radius: 20px;
+  background: var(--m3-primary-container, var(--accent));
+  color: var(--m3-on-primary-container, var(--accent-fg));
+  font-size: 16px;
+  font-weight: 500;
+  box-shadow: 0 3px 8px 3px rgba(0, 0, 0, 0.15), 0 1px 3px rgba(0, 0, 0, 0.3);
+  animation: m3-fab-in 0.55s var(--spring-fast) both;
+  transition: transform 0.35s var(--spring-fast), border-radius 0.35s var(--spring-fast);
+}
+.m3-fab:active {
+  transform: scale(0.94);
+  border-radius: 28px;
+}
+@keyframes m3-fab-in {
+  from {
+    transform: scale(0.6) translateY(24px);
+    opacity: 0;
+  }
+}
+
+/* navigation drawer */
+html[data-ui="material"] .drawer-panel {
+  background: var(--m3-surface-low, var(--bg-panel));
+  border: none;
+  border-radius: 0 28px 28px 0;
+  transition: transform 0.5s var(--spring-default);
+}
+html[data-ui="material"] .drawer-scrim {
+  background: var(--m3-scrim, rgba(0, 0, 0, 0.4)) !important;
+}
+html[data-ui="material"] .drawer-panel aside button {
+  border-radius: 9999px;
+}
+html[data-ui="material"] .drawer-panel aside [data-active="true"] {
+  background: var(--m3-secondary-container, var(--bg-selected));
+  color: var(--m3-on-secondary-container, var(--fg));
+}
+
+/* segmented list items */
+html[data-ui="material"] .mail-row {
+  margin: 2px 12px;
+  border: none;
+  border-radius: 16px;
+  background: var(--m3-surface-low, var(--bg-sunken));
+}
+html[data-ui="material"] .mail-row > div:last-child {
+  background: var(--m3-surface-low, var(--bg-sunken));
+}
+
+/* ============================================================ LIQUID GLASS (iOS, macOS) */
+html[data-ui="glass"] {
+  --font-sans: -apple-system, "SF Pro Text", "SF Pro Display", "Helvetica Neue", system-ui, sans-serif;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-xl: 20px;
+  --radius-2xl: 26px;
+  --accent: #007aff;
+  --accent-fg: #ffffff;
+  --bg-app: #f2f2f7;
+  --bg-hover: rgba(120, 120, 128, 0.12);
+  --bg-selected: rgba(120, 120, 128, 0.2);
+  --line: rgba(60, 60, 67, 0.16);
+  --line-strong: rgba(60, 60, 67, 0.3);
+  --glass-bg: linear-gradient(135deg, rgba(255, 255, 255, 0.62), rgba(255, 255, 255, 0.34));
+  --glass-border: rgba(255, 255, 255, 0.7);
+  --glass-shadow: 0 10px 34px rgba(0, 0, 0, 0.14), 0 2px 8px rgba(0, 0, 0, 0.06);
+  --glass-hi: rgba(255, 255, 255, 0.85);
+  --glass-lens: rgba(255, 255, 255, 0.55);
+}
+html.dark[data-ui="glass"] {
+  --accent: #0a84ff;
+  --bg-app: #000000;
+  --bg-panel: #1c1c1e;
+  --bg-sunken: #151517;
+  --bg-hover: rgba(235, 235, 245, 0.1);
+  --bg-selected: rgba(235, 235, 245, 0.18);
+  --line: rgba(84, 84, 88, 0.55);
+  --line-strong: rgba(84, 84, 88, 0.8);
+  --glass-bg: linear-gradient(135deg, rgba(90, 90, 98, 0.5), rgba(40, 40, 46, 0.4));
+  --glass-border: rgba(255, 255, 255, 0.16);
+  --glass-shadow: 0 10px 34px rgba(0, 0, 0, 0.55), 0 2px 8px rgba(0, 0, 0, 0.3);
+  --glass-hi: rgba(255, 255, 255, 0.28);
+  --glass-lens: rgba(255, 255, 255, 0.16);
+}
+html.material[data-ui="glass"] {
+  --bg-app: transparent;
+}
+
+.glass,
+html[data-ui="glass"] .menu {
+  position: relative;
+  background: var(--glass-bg);
+  -webkit-backdrop-filter: blur(26px) saturate(1.9);
+  backdrop-filter: blur(26px) saturate(1.9);
+  border: 0.5px solid var(--glass-border);
+  box-shadow: var(--glass-shadow), inset 0 1px 0 var(--glass-hi), inset 0 -1px 0 color-mix(in srgb, var(--glass-hi) 25%, transparent);
+}
+html[data-ui="glass"] .menu {
+  border-radius: 18px;
+  padding: 6px;
+}
+html[data-ui="glass"] .menu-item {
+  height: 36px;
+  border-radius: 12px;
+}
+html[data-ui="glass"] .btn {
+  height: 34px;
+  padding: 0 16px;
+  border-radius: 9999px;
+  border: 0.5px solid var(--glass-border);
+  background: var(--glass-bg);
+  -webkit-backdrop-filter: blur(18px) saturate(1.8);
+  backdrop-filter: blur(18px) saturate(1.8);
+  box-shadow: inset 0 1px 0 var(--glass-hi), 0 2px 8px rgba(0, 0, 0, 0.08);
+  font-weight: 500;
+  justify-content: center;
+  transition: transform 0.45s var(--spring-glass), background 0.2s;
+}
+html[data-ui="glass"] .btn:active {
+  transform: scale(0.95);
+}
+html[data-ui="glass"] .btn-primary {
+  background: var(--accent);
+  border-color: transparent;
+  color: var(--accent-fg);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4), 0 4px 14px color-mix(in srgb, var(--accent) 45%, transparent);
+}
+html[data-ui="glass"] .icon-btn {
+  border-radius: 9999px;
+  transition: transform 0.45s var(--spring-glass), background 0.2s;
+}
+html[data-ui="glass"] .icon-btn:active {
+  transform: scale(0.88);
+}
+html[data-ui="glass"] .field {
+  height: 36px;
+  border-radius: 12px;
+  border: 0.5px solid var(--line-strong);
+  background: var(--bg-hover);
+}
+html[data-ui="glass"] .field:focus {
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 30%, transparent);
+}
+
+/* navigation bar: glass capsule buttons around a centred inline title */
+html[data-ui="glass"] .appbar {
+  background: transparent;
+}
+html[data-ui="glass"] .appbar-row {
+  position: relative;
+  height: 52px !important;
+}
+html[data-ui="glass"] .appbar-title {
+  position: absolute;
+  left: 64px;
+  right: 64px;
+  text-align: center;
+  font-size: 17px;
+  font-weight: 600;
+  pointer-events: none;
+}
+html[data-ui="glass"] .appbar .icon-btn {
+  width: 40px;
+  height: 40px;
+  background: var(--glass-bg);
+  -webkit-backdrop-filter: blur(20px) saturate(1.8);
+  backdrop-filter: blur(20px) saturate(1.8);
+  border: 0.5px solid var(--glass-border);
+  box-shadow: inset 0 1px 0 var(--glass-hi), 0 4px 14px rgba(0, 0, 0, 0.1);
+  color: var(--fg);
+}
+
+/* floating tab bar */
+html[data-ui="glass"] .bottom-nav {
+  position: fixed;
+  left: 16px;
+  right: 16px;
+  bottom: calc(var(--safe-b) + 10px);
+  z-index: 25;
+  height: 66px;
+  padding: 5px;
+  border-radius: 9999px;
+  border: 0.5px solid var(--glass-border);
+  background: var(--glass-bg);
+  -webkit-backdrop-filter: blur(30px) saturate(2);
+  backdrop-filter: blur(30px) saturate(2);
+  box-shadow: var(--glass-shadow), inset 0 1px 0 var(--glass-hi), inset 0 -1px 0 color-mix(in srgb, var(--glass-hi) 25%, transparent);
+}
+html[data-ui="glass"] .bn-item {
+  height: 100%;
+  border-radius: 9999px;
+  gap: 2px;
+  font-size: 10.5px;
+  font-weight: 500;
+  color: var(--fg-muted);
+  position: relative;
+  transition: color 0.2s, transform 0.5s var(--spring-glass);
+}
+html[data-ui="glass"] .bn-item::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  background: var(--glass-lens);
+  box-shadow: inset 0 1px 0 var(--glass-hi), 0 2px 10px rgba(0, 0, 0, 0.1);
+  transform: scale(0.82);
+  opacity: 0;
+  transition: transform 0.55s var(--spring-glass), opacity 0.2s;
+}
+html[data-ui="glass"] .bn-item[data-active="true"] {
+  color: var(--accent);
+}
+html[data-ui="glass"] .bn-item[data-active="true"]::before {
+  transform: scale(1);
+  opacity: 1;
+}
+html[data-ui="glass"] .bn-item:active {
+  transform: scale(0.92);
+}
+html[data-ui="glass"] .bn-item > * {
+  position: relative;
+}
+html.has-nav[data-ui="glass"] main .overflow-y-auto {
+  padding-bottom: 100px;
+}
+
+/* sheets and drawer */
+html[data-ui="glass"] .drawer-panel {
+  margin: 8px;
+  height: calc(100% - 16px);
+  border-radius: 28px;
+  background: var(--glass-bg);
+  -webkit-backdrop-filter: blur(30px) saturate(1.9);
+  backdrop-filter: blur(30px) saturate(1.9);
+  border: 0.5px solid var(--glass-border);
+  box-shadow: var(--glass-shadow), inset 0 1px 0 var(--glass-hi);
+  transition: transform 0.6s var(--spring-glass);
+}
+html[data-ui="glass"] .drawer-panel aside [data-active="true"] {
+  background: var(--glass-lens);
+  box-shadow: inset 0 1px 0 var(--glass-hi);
+}
+
+/* grouped, concentric list rows on iOS */
+html.mobile[data-ui="glass"] .mail-row {
+  margin: 0 12px;
+  border-bottom: 0.5px solid var(--line);
+}
+
+/* macOS: floating inset sidebar and content card (concentric radii) */
+html[data-os="macos"][data-ui="glass"] aside:not(.drawer-aside) {
+  margin: 0 0 8px 8px;
+  padding-top: 6px;
+  border-radius: 20px;
+  background: var(--glass-bg);
+  -webkit-backdrop-filter: blur(30px) saturate(1.9);
+  backdrop-filter: blur(30px) saturate(1.9);
+  border: 0.5px solid var(--glass-border);
+  box-shadow: var(--glass-shadow), inset 0 1px 0 var(--glass-hi);
+}
+html[data-os="macos"][data-ui="glass"] main {
+  margin: 0 8px 8px 8px;
+  border: 0.5px solid var(--line) !important;
+  border-radius: 20px !important;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.12) !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-ui] *,
+  html[data-ui] *::before,
+  html[data-ui] *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
