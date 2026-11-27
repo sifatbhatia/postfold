@@ -188,11 +188,11 @@ function EventModal({ init, calendars, onClose }: { init: Partial<EventRow>; cal
             <span className="ml-auto text-[12px] text-muted">Currently: {mine.status || "pending"}</span>
           </div>
         )}
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <Clock size={14} className="text-muted" />
-          <input type={allDay ? "date" : "datetime-local"} className="field" value={start} onChange={(e) => onStart(e.target.value)} />
-          <span className="text-muted">to</span>
-          <input type={allDay ? "date" : "datetime-local"} className="field" value={end} onChange={(e) => setEnd(e.target.value)} />
+          <input type={allDay ? "date" : "datetime-local"} className="field min-w-0 flex-1 basis-44 max-md:basis-[calc(100%-1.5rem)]" value={start} onChange={(e) => onStart(e.target.value)} />
+          <span className="text-muted max-md:hidden">to</span>
+          <input type={allDay ? "date" : "datetime-local"} className="field min-w-0 flex-1 basis-44 max-md:ml-[22px] max-md:basis-[calc(100%-1.5rem)]" value={end} onChange={(e) => setEnd(e.target.value)} />
         </div>
         <label className="flex items-center gap-2 pl-6">
           <Toggle checked={allDay} onChange={(v) => {
@@ -303,7 +303,7 @@ export function CalendarView() {
       const a = Math.min(drag.a, drag.b);
       const b = Math.max(drag.a, drag.b);
       setDrag(null);
-      newAt(drag.day, a, b - a < 15 ? 60 : b - a);
+      newAt(drag.day, a, b - a <= 15 ? 60 : b - a);
     };
     window.addEventListener("mouseup", up, { once: true });
     return () => window.removeEventListener("mouseup", up);
@@ -352,6 +352,7 @@ export function CalendarView() {
               <button key={v} onClick={() => setView(v)} className={cx("h-6 rounded-md px-2.5 text-[12px] capitalize", view === v ? "bg-selected font-medium" : "text-muted hover:bg-hover")}>{v}</button>
             ))}
           </div>
+          <button className="icon-btn -mr-1 lg:hidden" title="New event" onClick={() => newAt(cursor, Math.min(23, new Date().getHours() + 1) * 60)}><Plus size={18} /></button>
         </div>
 
         {view === "month" ? (

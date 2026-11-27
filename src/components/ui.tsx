@@ -155,7 +155,7 @@ export function Modal({ title, onClose, children, width = 520, footer }: { title
   }, [onClose]);
   return createPortal(
     <div className="fixed inset-0 z-40 grid place-items-center bg-black/30 backdrop-blur-[1px]" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div className="pop flex max-h-[88vh] flex-col rounded-xl border border-line bg-panel shadow-pop" style={{ width }}>
+      <div className="pop flex max-h-[88vh] flex-col rounded-xl border border-line bg-panel shadow-pop" style={{ width, maxWidth: "calc(100vw - 16px)" }}>
         <div className="flex items-center justify-between border-b border-line px-4 py-3">
           <div className="text-[14px] font-semibold">{title}</div>
           <button className="icon-btn" onClick={onClose}>
