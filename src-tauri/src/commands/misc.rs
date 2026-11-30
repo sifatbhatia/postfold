@@ -179,7 +179,7 @@ pub async fn ai_enrich(st: St<'_>, limit: Option<i64>) -> Result<usize> {
 #[tauri::command]
 pub fn open_path(st: St<'_>, path: String) -> Result<()> {
     if !st.may_open(&path) {
-        return err("That file was not opened or saved by DaddyMail.");
+        return err("That file was not opened or saved by PostFold.");
     }
     #[cfg(windows)]
     std::process::Command::new("explorer").arg(&path).spawn()?;
@@ -195,7 +195,7 @@ pub fn open_path(st: St<'_>, path: String) -> Result<()> {
 #[tauri::command]
 pub fn reveal_path(st: St<'_>, path: String) -> Result<()> {
     if !st.may_open(&path) {
-        return err("That file was not opened or saved by DaddyMail.");
+        return err("That file was not opened or saved by PostFold.");
     }
     #[cfg(windows)]
     std::process::Command::new("explorer").arg(format!("/select,{path}")).spawn()?;

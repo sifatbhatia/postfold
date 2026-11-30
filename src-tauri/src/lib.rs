@@ -36,7 +36,7 @@ pub fn run() {
             let dir = app.path().app_data_dir()?;
             std::fs::create_dir_all(&dir)?;
             secrets::init(&dir);
-            let db = db::open(&dir.join("daddymail.db")).map_err(|e| e.0)?;
+            let db = db::open(&dir.join("postfold.db")).map_err(|e| e.0)?;
             let st: state::State = Arc::new(state::Inner {
                 db,
                 http: net::http_client()?,

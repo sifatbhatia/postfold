@@ -1,4 +1,4 @@
-# DaddyMail
+# PostFold
 
 A fast, keyboard-first email client for Windows, macOS, Linux, Android and iOS with real IMAP/SMTP, plus calendar, tasks and notes.
 Built with **Tauri 2** (Rust backend, the system WebView, no Electron/Chromium) and React + TypeScript + Tailwind.
@@ -28,7 +28,7 @@ npm run android:build                # APK/AAB
 npm run ios:init && npm run ios:dev  # macOS with Xcode only
 ```
 
-CI (`.github/workflows/build.yml`) builds Windows, macOS (universal), Linux, Android and the iOS simulator.
+CI (`.github/workflows/build.yml`) builds Windows installers, a universal macOS DMG, an Android APK and an unsigned iOS IPA.
 
 ## Features
 
@@ -84,7 +84,7 @@ java -Dgreenmail.setup.test.all -Dgreenmail.hostname=127.0.0.1 ^
 
 ## OAuth setup (Gmail / Outlook sign-in and calendar sync)
 
-DaddyMail uses *your own* OAuth app, so no third party ever sees your mail. See **Settings > Integrations** for the exact steps.
+PostFold uses *your own* OAuth app, so no third party ever sees your mail. See **Settings > Integrations** for the exact steps.
 
 - Google: create a Desktop OAuth client, enable Gmail/Calendar/Tasks APIs.
 - Microsoft: register an app (personal + work accounts), platform "Mobile and desktop" with redirect `http://localhost`,
@@ -115,4 +115,7 @@ src
   components/      MailView, ThreadView, Composer, CalendarView, TasksView, ...
 ```
 
-Mail is cached in SQLite (`%APPDATA%\com.daddymail.app\daddymail.db`); credentials never touch the database.
+On Windows, PostFold stores its SQLite data in `%APPDATA%\com.postfold.app\postfold.db`; credentials are stored separately.
+The PostFold rename does not automatically migrate DaddyMail data or credentials. Keep the old app and its data until you have
+verified everything you need is available in PostFold. On Windows, the old database is under
+`%APPDATA%\com.daddymail.app\daddymail.db` and may have accompanying SQLite WAL files.

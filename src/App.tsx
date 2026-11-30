@@ -314,8 +314,8 @@ export default function App() {
       {showBottom && <BottomNav />}
       {showFab && (
         <button className="m3-fab" onClick={() => useStore.getState().openCompose()}>
-          <PenSquare size={22} />
-          Compose
+          <PenSquare size={22} className="shrink-0" />
+          <span className="fab-label">Compose</span>
         </button>
       )}
       <CommandPalette />

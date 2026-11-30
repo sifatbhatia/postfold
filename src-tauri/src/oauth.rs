@@ -164,9 +164,9 @@ pub async fn authorize(
             let parsed = url::Url::parse(&format!("http://localhost{path}"))?;
             let q: HashMap<_, _> = parsed.query_pairs().into_owned().collect();
             let (status, body) = if q.get("state") == Some(&state) && q.contains_key("code") {
-                ("200 OK", "<h2>Signed in.</h2><p>You can close this tab and return to DaddyMail.</p>")
+                ("200 OK", "<h2>Signed in.</h2><p>You can close this tab and return to PostFold.</p>")
             } else if q.contains_key("error") {
-                ("400 Bad Request", "<h2>Sign-in failed.</h2><p>Return to DaddyMail for details.</p>")
+                ("400 Bad Request", "<h2>Sign-in failed.</h2><p>Return to PostFold for details.</p>")
             } else {
                 ("404 Not Found", "")
             };

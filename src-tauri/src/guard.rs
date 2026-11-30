@@ -8,7 +8,7 @@ use crate::state::Inner;
 use std::path::{Path, PathBuf};
 
 pub fn attach_dir() -> PathBuf {
-    std::env::temp_dir().join("daddymail-attachments")
+    std::env::temp_dir().join("postfold-attachments")
 }
 
 fn canon(p: &Path) -> PathBuf {

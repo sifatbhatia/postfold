@@ -3,8 +3,8 @@ import { ArrowRight, ChevronDown, Loader2, Lock } from "lucide-react";
 import { api, type Account } from "../lib/api";
 import { useStore } from "../lib/store";
 import { cx } from "../lib/util";
-import wordmarkDark from "../assets/wordmark-dark.png";
-import wordmarkLight from "../assets/wordmark-light.png";
+import wordmarkDark from "../assets/postfold-wordmark-black.png";
+import wordmarkLight from "../assets/postfold-wordmark-white.png";
 
 const PROVIDER_NAME: Record<string, string> = { google: "Google", microsoft: "Microsoft" };
 
@@ -91,8 +91,8 @@ export function AccountSetup({ onDone, compact, hint, placeholder, hideTitle }: 
     <div className={cx("mx-auto w-full max-w-[460px]", compact ? "" : "py-10")}>
       {!compact && (
         <div className="mb-8">
-          <img src={wordmarkDark} alt="DaddyMail" className="h-9 select-none dark:hidden" draggable={false} />
-          <img src={wordmarkLight} alt="DaddyMail" className="hidden h-9 select-none dark:block" draggable={false} />
+          <img src={wordmarkDark} alt="PostFold" className="h-9 select-none dark:hidden" draggable={false} />
+          <img src={wordmarkLight} alt="PostFold" className="hidden h-9 select-none dark:block" draggable={false} />
         </div>
       )}
       {!hideTitle && (

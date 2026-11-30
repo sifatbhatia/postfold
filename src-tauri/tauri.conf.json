@@ -1,8 +1,8 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "DaddyMail",
+  "productName": "PostFold",
   "version": "0.1.1",
-  "identifier": "com.daddymail.app",
+  "identifier": "com.postfold.app",
   "build": {
     "beforeDevCommand": "npm run dev",
     "devUrl": "http://localhost:1420",
@@ -13,7 +13,7 @@
     "windows": [
       {
         "label": "main",
-        "title": "DaddyMail",
+        "title": "PostFold",
         "width": 1280,
         "height": 820,
         "minWidth": 360,

@@ -9,7 +9,7 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, { error: E
   }
 
   componentDidCatch(error: Error) {
-    console.error("DaddyMail crashed:", error);
+    console.error("PostFold crashed:", error);
   }
 
   render() {

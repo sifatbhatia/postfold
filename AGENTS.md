@@ -1,4 +1,4 @@
-# DaddyMail agent notes
+# PostFold agent notes
 
 - Stack: Tauri 2 + Rust (src-tauri) and React 19 / TypeScript / Tailwind 4 (src). Windows target, no Electron.
 - Dev: `npm run tauri dev`. Typecheck: `npx tsc --noEmit`. Rust: `cd src-tauri && cargo check` / `cargo test`.
@@ -19,12 +19,12 @@
 - `themes.css` is intentionally unlayered (design-language overrides should win).
 - Tailwind v4 writes modern range media queries (`@media not all and (width>=719px)`); Android WebView 159 handles them fine. Test with real elements — matchMedia correctness ≠ rule correctness.
 - Never run naive multi-pair sed/python replacements over .tsx files — a one-pair array collapses to single-char substitution and corrupts the file (happened 3x). Files repaired with `scripts/repair.mjs` may have odd wording — CalendarView/UpNext/MailView/api.ts were repaired this way.
-- The project is NOT a git repo. Consider `git init` before bulk edits.
+- The project is a git repo. Preserve uncommitted changes before bulk edits.
 - OAuth on Android: loopback flow works, but the token exchange initially failed because the app is backgrounded while Chrome is front — `oauth.rs post_token` now retries with backoff. Verify Google sign-in end-to-end on device after changes.
 
 ## CI, signing, release (Nov 2026)
 
-- Repo: github.com/sifatbhatia/daddymail (private). `.github/workflows/build.yml` builds on every push to main:
+- Repo: github.com/sifatbhatia/postfold (private). `.github/workflows/build.yml` builds on every push to main:
   Windows NSIS+MSI, macOS universal DMG (ad-hoc signed, `signingIdentity: "-"`), Android arm64 APK (release-signed),
   unsigned iOS IPA (`tauri ios init --ci` + `tauri ios build --no-sign`). `v*` tags also publish a GitHub Release.
 - Secrets: ANDROID_KEYSTORE_B64, ANDROID_KEY_PASSWORD, GOOGLE_OAUTH_CLIENT_JSON. The release keystore lives OUTSIDE the
@@ -33,7 +33,7 @@
   uninstall to update.
 - Don't use android-actions/setup-android (breaks on the removed `tools` package); the runner's preinstalled SDK is used.
 - Test a release (R8-minified) APK next to the debug install: `$env:ORG_GRADLE_PROJECT_dmIdSuffix=".rc"` before
-  `tauri android build --apk`, installs as com.daddymail.app.rc. Release builds aren't webview-debuggable; drive with adb taps.
+  `tauri android build --apk`, installs as com.postfold.app.rc. Release builds aren't webview-debuggable; drive with adb taps.
 - Local IMAP/SMTP: `~/.daddymail/greenmail/greenmail-standalone.jar` (run with the JDK in %LOCALAPPDATA%\Android\jdk17),
   seed with `node ~/.daddymail/greenmail/seed.mjs` (plain SMTP 3025). `cargo test e2e -- --ignored` passes against it.
 - Screenshot the desktop window without stealing focus: PrintWindow(hwnd, dc, 2) with SetProcessDPIAware (CDP shots show

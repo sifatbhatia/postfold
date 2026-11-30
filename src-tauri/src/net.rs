@@ -2,7 +2,7 @@ use std::time::Duration;
 
 /// Shared HTTP client. Android has no usable platform certificate verifier from native code, so it trusts the bundled Mozilla roots.
 pub fn http_client() -> reqwest::Result<reqwest::Client> {
-    let b = reqwest::Client::builder().user_agent("DaddyMail/0.1").timeout(Duration::from_secs(120)).connect_timeout(Duration::from_secs(10));
+    let b = reqwest::Client::builder().user_agent("PostFold/0.2").timeout(Duration::from_secs(120)).connect_timeout(Duration::from_secs(10));
     #[cfg(target_os = "android")]
     let b = {
         let mut roots = rustls::RootCertStore::empty();

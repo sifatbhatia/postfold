@@ -1,6 +1,6 @@
 use crate::error::Result;
 
-const SERVICE: &str = "daddymail";
+const SERVICE: &str = "postfold";
 
 #[cfg(any(windows, target_os = "macos", target_os = "ios"))]
 mod store {

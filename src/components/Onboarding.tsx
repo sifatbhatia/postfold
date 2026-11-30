@@ -6,8 +6,8 @@ import { isMobile } from "../lib/platform";
 import { cx, listTime } from "../lib/util";
 import { AccountSetup } from "./AccountSetup";
 import { Toggle } from "./ui";
-import wordmarkDark from "../assets/wordmark-dark.png";
-import wordmarkLight from "../assets/wordmark-light.png";
+import wordmarkDark from "../assets/postfold-wordmark-black.png";
+import wordmarkLight from "../assets/postfold-wordmark-white.png";
 
 type Step = "welcome" | "connect" | "syncing" | "personalize";
 const STEPS: Step[] = ["welcome", "connect", "syncing", "personalize"];
@@ -59,8 +59,8 @@ function Welcome({ next, skip }: { next: () => void; skip: () => void }) {
   ];
   return (
     <div className="pop text-center">
-      <img src={wordmarkDark} alt="DaddyMail" className="mx-auto h-12 select-none dark:hidden" draggable={false} />
-      <img src={wordmarkLight} alt="DaddyMail" className="mx-auto hidden h-12 select-none dark:block" draggable={false} />
+      <img src={wordmarkDark} alt="PostFold" className="mx-auto h-12 select-none dark:hidden" draggable={false} />
+      <img src={wordmarkLight} alt="PostFold" className="mx-auto hidden h-12 select-none dark:block" draggable={false} />
       <h1 className="mt-8 text-[26px] font-semibold leading-tight tracking-tight">Email that gets out of your way.</h1>
       <p className="mx-auto mt-2 max-w-[400px] text-[14px] text-muted">Works with Gmail, Outlook, iCloud, Fastmail, Yahoo and any IMAP provider.</p>
       <div className="mx-auto mt-8 max-w-[420px] space-y-3 text-left">

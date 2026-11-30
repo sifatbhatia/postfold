@@ -6,7 +6,7 @@ import { archive, isHidden, markRead, notSpam, onHiddenChange, openDraft, snooze
 import { cx, dedupeSnippet, displayName, groupLabel, listTime } from "../lib/util";
 import { Avatar, Dot, Empty, MenuItem, Popover, Spinner } from "./ui";
 import { SnoozeMenu } from "./SnoozeMenu";
-import { useIsPhone } from "../lib/platform";
+import { isMobile, useIsPhone } from "../lib/platform";
 
 function useRows(q: ListQuery, enabled = true) {
   const version = useStore((s) => s.version);
@@ -41,10 +41,9 @@ function useRows(q: ListQuery, enabled = true) {
 
 const SWIPE_COMMIT = 96;
 
-function PhoneRow({ r, who, tags, unread, checked, anySelected, isSent, role, onOpen, onToggle }: {
+function PhoneRow({ r, who, unread, checked, anySelected, isSent, role, onOpen, onToggle }: {
   r: ThreadRow;
   who: string;
-  tags: ReturnType<typeof useStore.getState>["tags"];
   unread: boolean;
   checked: boolean;
   anySelected: boolean;
@@ -61,6 +60,13 @@ function PhoneRow({ r, who, tags, unread, checked, anySelected, isSent, role, on
   const archiveAction = role !== "archive";
 
   const onTouchStart = (e: React.TouchEvent) => {
+    if (e.touches.length !== 1) {
+      t0.current = null;
+      swiped.current = true;
+      setDragging(false);
+      setDx(0);
+      return;
+    }
     const p = e.touches[0];
     t0.current = { x: p.clientX, y: p.clientY, mode: "" };
     swiped.current = false;
@@ -68,6 +74,13 @@ function PhoneRow({ r, who, tags, unread, checked, anySelected, isSent, role, on
   const onTouchMove = (e: React.TouchEvent) => {
     const s = t0.current;
     if (!s) return;
+    if (e.touches.length !== 1) {
+      t0.current = null;
+      swiped.current = true;
+      setDragging(false);
+      setDx(0);
+      return;
+    }
     const p = e.touches[0];
     const ddx = p.clientX - s.x;
     const ddy = p.clientY - s.y;
@@ -91,6 +104,12 @@ function PhoneRow({ r, who, tags, unread, checked, anySelected, isSent, role, on
     }
     setDx(0);
   };
+  const onTouchCancel = () => {
+    t0.current = null;
+    swiped.current = true;
+    setDragging(false);
+    setDx(0);
+  };
 
   const label = dx < 0 ? (archiveAction ? "Archive" : "Trash") : unread ? "Read" : "Unread";
   const armed = Math.abs(dx) >= SWIPE_COMMIT;
@@ -106,7 +125,7 @@ function PhoneRow({ r, who, tags, unread, checked, anySelected, isSent, role, on
         onTouchStart={onTouchStart}
         onTouchMove={onTouchMove}
         onTouchEnd={onTouchEnd}
-        onTouchCancel={onTouchEnd}
+        onTouchCancel={onTouchCancel}
         className={cx("relative flex items-start gap-3 bg-panel px-3 py-2.5 active:bg-hover", checked && "bg-accent/10")}
         style={{ transform: `translateX(${dx}px)`, transition: dragging ? "none" : "transform 220ms cubic-bezier(0.32,0.72,0,1)", touchAction: "pan-y" }}
       >
@@ -129,21 +148,7 @@ function PhoneRow({ r, who, tags, unread, checked, anySelected, isSent, role, on
             <span className="shrink-0 text-[12px] tabular-nums text-muted">{r.snoozedUntil ? listTime(r.snoozedUntil) : listTime(r.date)}</span>
           </div>
           <div className={cx("truncate text-[13.5px]", unread ? "font-medium" : "text-fg/80")}>{r.subject || "(no subject)"}</div>
-          <div className="flex items-center gap-2">
-            <span className="min-w-0 flex-1 truncate text-[13px] text-muted">{dedupeSnippet(r.subject, r.snippet)}</span>
-            {r.tag && (
-              <span className="inline-flex shrink-0 items-center gap-1 text-[11.5px] text-muted">
-                <Dot color={tagColor(tags, r.tag)} size={6} />
-                {r.tag}
-              </span>
-            )}
-          </div>
-          {r.action && (
-            <span className="mt-1 inline-flex max-w-full items-center gap-1.5 truncate rounded-full border border-line px-2 py-[1px] text-[11.5px] text-muted">
-              <Dot color="var(--warn)" size={6} />
-              <span className="truncate">{r.action}</span>
-            </span>
-          )}
+          <div className="truncate text-[13px] text-muted">{dedupeSnippet(r.subject, r.snippet)}</div>
         </div>
       </div>
     </div>
@@ -183,7 +188,7 @@ function Row({
     f();
   };
   const ids = r.ids;
-  if (phone) return <PhoneRow r={r} who={who} tags={tags} unread={unread} checked={checked} anySelected={anySelected} isSent={isSent} role={role} onOpen={onOpen} onToggle={onToggle} />;
+  if (phone) return <PhoneRow r={r} who={who} unread={unread} checked={checked} anySelected={anySelected} isSent={isSent} role={role} onOpen={onOpen} onToggle={onToggle} />;
   return (
     <div
       data-row={r.id}
@@ -280,6 +285,61 @@ export function MailView({ mode }: { mode: "mail" | "inbox" | "folder" }) {
   const bulkSnoozeRef = useRef<HTMLButtonElement>(null);
 
   const searching = searchOpen && search.trim().length > 0;
+  // Pull-to-refresh: the indicator is moved directly so a drag never re-renders the list.
+  const [pulling, setPulling] = useState(false);
+  const pullFrom = useRef<number | null>(null);
+  const pullBy = useRef(0);
+  const pullEl = useRef<HTMLDivElement>(null);
+  const paintPull = (p: number) => {
+    const el = pullEl.current;
+    if (!el) return;
+    el.style.transform = `translateY(${p - 40}px)`;
+    el.style.opacity = String(Math.min(1, p / 64));
+    (el.firstElementChild as HTMLElement | null)?.style.setProperty("transform", `rotate(${p * 4}deg)`);
+  };
+  const refreshNow = () => {
+    if (useStore.getState().syncing) return;
+    useStore.getState().setSyncing(true);
+    api.syncAll().catch(handleError).finally(() => useStore.getState().setSyncing(false));
+  };
+  const onPullStart = (e: React.TouchEvent) => {
+    pullBy.current = 0;
+    pullFrom.current = e.touches.length === 1 && (scrollRef.current?.scrollTop ?? 1) <= 0 ? e.touches[0].clientY : null;
+  };
+  const onPullMove = (e: React.TouchEvent) => {
+    if (pullFrom.current === null) return;
+    if (e.touches.length !== 1) {
+      pullFrom.current = null;
+      pullBy.current = 0;
+      setPulling(false);
+      return;
+    }
+    const d = e.touches[0].clientY - pullFrom.current;
+    if (d <= 0) {
+      pullFrom.current = null;
+      pullBy.current = 0;
+      setPulling(false);
+      return;
+    }
+    pullBy.current = Math.min(110, d * 0.5);
+    if (!pulling) setPulling(true);
+    paintPull(pullBy.current);
+  };
+  const onPullEnd = () => {
+    if (pullBy.current >= 64) refreshNow();
+    pullFrom.current = null;
+    pullBy.current = 0;
+    setPulling(false);
+  };
+  const onPullCancel = () => {
+    pullFrom.current = null;
+    pullBy.current = 0;
+    setPulling(false);
+  };
+  useEffect(() => {
+    if (pulling) paintPull(pullBy.current);
+  }, [pulling]);
+  useEffect(() => () => document.documentElement.classList.remove("fab-mini"), []);
   const folderRole = mode === "folder" ? folderSel?.role ?? "" : "inbox";
 
   const q: ListQuery = useMemo(() => {
@@ -454,7 +514,7 @@ export function MailView({ mode }: { mode: "mail" | "inbox" | "folder" }) {
       className={cx("flex h-7 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 text-[12.5px]", mailView === id ? "bg-selected font-medium" : "text-muted hover:bg-hover")}
     >
       {label}
-      {!!count && <span className="text-[11px] tabular-nums text-muted">{count}</span>}
+      {!!count && (!phoneUi || id === "needs") && <span className="text-[11px] tabular-nums text-muted">{count}</span>}
     </button>
   );
 
@@ -525,7 +585,7 @@ export function MailView({ mode }: { mode: "mail" | "inbox" | "folder" }) {
         </div>
       </div>
 
-      {searchOpen && (
+      {searchOpen && !(phoneUi && isMobile) && (
         <div className="px-5 pb-2 max-md:px-3 max-md:pt-1">
           <div className="flex items-center gap-2 rounded-lg border border-line-strong bg-sunken px-2.5 max-md:h-12 max-md:rounded-full max-md:border-0 max-md:pl-4 max-md:pr-1">
             <Search size={phoneUi ? 18 : 14} className="shrink-0 text-muted" />
@@ -544,16 +604,7 @@ export function MailView({ mode }: { mode: "mail" | "inbox" | "folder" }) {
 
       {mode === "mail" && !searching && (
         <div className="chips-scroll flex shrink-0 items-center gap-1 overflow-x-auto px-5 pb-2 max-md:px-3">
-          <button
-            className="icon-btn shrink-0 md:hidden"
-            title="Refresh"
-            onClick={() => {
-              useStore.getState().setSyncing(true);
-              api.syncAll().catch(handleError).finally(() => useStore.getState().setSyncing(false));
-            }}
-          >
-            <RefreshCw size={15} className={syncing ? "spin" : ""} />
-          </button>
+          {phoneUi && <button className="icon-btn shrink-0" aria-label="Refresh mail" title="Refresh mail" onClick={refreshNow} disabled={syncing}><RefreshCw size={15} className={syncing ? "spin" : ""} /></button>}
           {pill("needs", "Needs you", counts.needs)}
           {pill("vip", "VIP", counts.vip)}
           {pinnedTabs.map((n) => pill(`tag:${n}`, n, counts.tags[n]))}
@@ -561,7 +612,28 @@ export function MailView({ mode }: { mode: "mail" | "inbox" | "folder" }) {
         </div>
       )}
 
-      <div ref={scrollRef} className="min-h-0 flex-1 overflow-y-auto pb-6">
+      <div
+        ref={scrollRef}
+        className="min-h-0 flex-1 overflow-y-auto pb-6"
+        onScroll={phoneUi ? (e) => document.documentElement.classList.toggle("fab-mini", e.currentTarget.scrollTop > 48) : undefined}
+        onTouchStart={phoneUi ? onPullStart : undefined}
+        onTouchMove={phoneUi ? onPullMove : undefined}
+        onTouchEnd={phoneUi ? onPullEnd : undefined}
+        onTouchCancel={phoneUi ? onPullCancel : undefined}
+      >
+        {phoneUi && (pulling || syncing) && (
+          <div className="pointer-events-none sticky top-0 z-10 h-0">
+            <div
+              ref={pullEl}
+              className="mx-auto grid size-10 place-items-center rounded-full bg-panel text-accent shadow-[0_2px_10px_rgba(0,0,0,0.25)]"
+              style={pulling ? { transform: "translateY(-40px)", opacity: 0 } : { transform: "translateY(12px)", opacity: 1, transition: "transform 0.3s, opacity 0.3s" }}
+            >
+              <span className={cx("grid", !pulling && "spin")}>
+                <RefreshCw size={18} />
+              </span>
+            </div>
+          </div>
+        )}
         {loading ? (
           <div className="grid h-40 place-items-center"><Spinner size={18} /></div>
         ) : rows.length === 0 ? (

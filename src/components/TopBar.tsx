@@ -4,7 +4,7 @@ import { ArrowLeft, ArrowRight, CalendarDays, Clock, Copy, FileText, Mail, Menu,
 import { hasCustomChrome, isMac, isMaterial, isMobile, useLayout } from "../lib/platform";
 import { useStore, type Tab } from "../lib/store";
 import { cx } from "../lib/util";
-import { Spinner } from "./ui";
+import { Avatar, Spinner } from "./ui";
 import logoMark from "../assets/logo-mark.png";
 
 const win = getCurrentWindow();
@@ -21,7 +21,7 @@ function tabIcon(t: Tab, section: string) {
 const SECTION_TITLES: Record<string, string> = { upnext: "Up next", inbox: "Inbox", mail: "Mail", calendar: "Calendar", tasks: "Tasks", notes: "Notes", settings: "Settings" };
 
 export function TopBar({ minimal }: { minimal?: boolean }) {
-  const { tabs, activeTab, setActive, closeTab, openCompose, go, section, folderSel, setSearch } = useStore();
+  const { tabs, activeTab, setActive, closeTab, openCompose, go, section, folderSel, setSearch, search, searchOpen, accounts, scopeAccount } = useStore();
   const [maxed, setMaxed] = useState(false);
   const hist = useRef<string[]>(["home"]);
   const hi = useRef(0);
@@ -67,9 +67,42 @@ export function TopBar({ minimal }: { minimal?: boolean }) {
     </div>
   ) : null;
   const activeInfo = tabs.find((t) => t.id === activeTab);
-  const compact = useLayout() !== "desktop";
+  const layout = useLayout();
+  const compact = layout !== "desktop";
   const lead = isMac ? "pl-[78px]" : "pl-3";
   const barPad = isMobile ? { paddingTop: "var(--safe-t)", paddingLeft: "var(--safe-l)", paddingRight: "var(--safe-r)" } : undefined;
+
+  const mailHome = activeTab === "home" && (section === "mail" || section === "inbox" || section === "folder");
+  if (compact && !minimal && isMobile && layout === "phone" && mailHome) {
+    // Phone mail screens: menu and account sit outside a clean search pill, Gmail-style.
+    const acct = accounts.find((a) => a.id === scopeAccount) ?? accounts[0];
+    const where = section === "folder" ? folderSel?.name ?? "folder" : section === "inbox" ? "inbox" : "mail";
+    return (
+      <div className="appbar flex shrink-0 select-none flex-col bg-app" style={barPad}>
+        <div className="appbar-row flex h-12 items-center gap-1.5 px-2">
+          <button className="icon-btn shrink-0" title="Menu" onClick={() => useStore.getState().setNavOpen(true)}><Menu size={20} /></button>
+          <div className="search-pill flex h-11 min-w-0 flex-1 items-center gap-2.5 rounded-full bg-sunken pl-4 pr-1.5">
+            <Search size={18} className="shrink-0 text-muted" />
+            <input
+              className="h-full min-w-0 flex-1 bg-transparent text-[15px] outline-none placeholder:text-muted"
+              placeholder={`Search ${where}`}
+              aria-label={`Search ${where}`}
+              value={searchOpen ? search : ""}
+              enterKeyHint="search"
+              onFocus={() => !searchOpen && setSearch("", true)}
+              onChange={(e) => setSearch(e.target.value, true)}
+            />
+            {searchOpen && (
+              <button className="grid size-8 shrink-0 place-items-center rounded-full text-muted" title="Clear search" aria-label="Clear search" onClick={() => setSearch("", false)}><X size={16} /></button>
+            )}
+          </div>
+          <button className="grid size-10 shrink-0 place-items-center rounded-full" title={acct ? acct.email : "Accounts"} onClick={() => go("settings", { settingsPage: "accounts" })}>
+            <Avatar name={acct?.name || acct?.email} email={acct?.email} size={32} color={acct?.color} />
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   if (compact && !minimal) {
     const inThread = activeTab !== "home";
@@ -102,7 +135,7 @@ export function TopBar({ minimal }: { minimal?: boolean }) {
     return (
       <div {...drag} className={cx("flex h-10 shrink-0 items-center select-none", hasCustomChrome ? "justify-between" : "justify-center")} style={barPad}>
         <div {...drag} className={cx("flex items-center", hasCustomChrome ? lead : "")}>
-          <img src={logoMark} alt="DaddyMail" className="size-[22px] select-none" draggable={false} />
+          <img src={logoMark} alt="PostFold" className="size-[22px] select-none" draggable={false} />
         </div>
         {controls}
       </div>
@@ -113,7 +146,7 @@ export function TopBar({ minimal }: { minimal?: boolean }) {
     <div {...drag} className="flex h-10 shrink-0 items-center select-none">
       <div {...drag} className={cx("flex w-[216px] shrink-0 items-center justify-between pr-2", isMac ? "pl-[78px]" : "pl-3")}>
         <div {...drag} className="flex items-center gap-2 font-semibold tracking-tight">
-          <img src={logoMark} alt="DaddyMail" className="size-[22px] select-none" draggable={false} />
+          <img src={logoMark} alt="PostFold" className="size-[22px] select-none" draggable={false} />
         </div>
         <div className="flex items-center">
           <button className="icon-btn" title="Search (/)" onClick={() => { go("mail"); setSearch("", true); }}>

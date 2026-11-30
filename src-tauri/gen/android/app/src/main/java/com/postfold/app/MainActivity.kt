@@ -1,4 +1,4 @@
-package com.daddymail.app
+package com.postfold.app
 
 import android.os.Bundle
 import androidx.activity.enableEdgeToEdge

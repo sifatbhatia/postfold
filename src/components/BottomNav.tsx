@@ -18,7 +18,7 @@ export function BottomNav() {
   const { section, go, setNavOpen } = useStore();
   const mailish = section === "mail" || section === "inbox" || section === "folder" || section === "upnext";
   return (
-    <nav className="bottom-nav flex shrink-0 border-t border-line bg-panel" style={{ paddingBottom: "var(--safe-b)", paddingLeft: "var(--safe-l)", paddingRight: "var(--safe-r)" }}>
+    <nav className="bottom-nav flex shrink-0 border-t border-line bg-panel">
       {ITEMS.map((it) => {
         const active = it.section === "mail" ? mailish : section === it.section;
         return (

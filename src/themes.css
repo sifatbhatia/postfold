@@ -214,9 +214,9 @@ html.mobile .appbar {
   z-index: 30;
 }
 html.mobile[data-ui="material"] .appbar {
-  background: color-mix(in srgb, var(--m3-surface, var(--bg-app)) 78%, transparent);
-  -webkit-backdrop-filter: blur(24px) saturate(1.5);
-  backdrop-filter: blur(24px) saturate(1.5);
+  background: color-mix(in srgb, var(--m3-surface, var(--bg-app)) 66%, transparent);
+  -webkit-backdrop-filter: blur(28px) saturate(1.8);
+  backdrop-filter: blur(28px) saturate(1.8);
 }
 html.mobile[data-ui="fluent"] .appbar {
   background: color-mix(in srgb, var(--bg-app) 72%, transparent);
@@ -258,6 +258,12 @@ html[data-ui="material"] button[role="switch"][aria-checked="true"] > span {
 }
 html[data-ui="material"] button[role="switch"]:active > span {
   width: 28px;
+}
+
+/* Docked bars absorb the gesture-area inset themselves; floating bars (below) override this.
+   Kept out of inline styles so per-language CSS can actually set the padding. */
+.bottom-nav {
+  padding: 0 var(--safe-r, 0px) var(--safe-b, 0px) var(--safe-l, 0px);
 }
 
 /* navigation bar: frosted, floating over the content edge */
@@ -329,7 +335,7 @@ html[data-ui="material"] .bn-item:active .bn-icon::before {
 .m3-fab {
   position: fixed;
   right: 16px;
-  bottom: calc(var(--safe-b) + 108px);
+  bottom: calc(var(--safe-b) + 90px);
   z-index: 30;
   display: inline-flex;
   align-items: center;
@@ -618,18 +624,17 @@ html[data-os="macos"][data-ui="glass"] main {
 /* 1. Contained message cards: rows become rounded cards with gaps instead of dividers */
 html[data-ui="material"] .mail-row {
   border-bottom: none;
-  margin: 0 14px 8px;
-  border-radius: 20px;
-  background: color-mix(in srgb, var(--m3-surface-container, var(--bg-panel)) 90%, var(--fg) 10%);
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.18);
+  margin: 0 12px 2px;
+  border-radius: 6px;
+  background: var(--m3-surface-low, color-mix(in srgb, var(--m3-surface-container, var(--bg-panel)) 70%, var(--bg-app)));
 }
 html[data-ui="material"] section .mail-row:nth-of-type(2) {
-  border-top-left-radius: 28px;
-  border-top-right-radius: 28px;
+  border-top-left-radius: 22px;
+  border-top-right-radius: 22px;
 }
 html[data-ui="material"] section .mail-row:last-of-type {
-  border-bottom-left-radius: 28px;
-  border-bottom-right-radius: 28px;
+  border-bottom-left-radius: 22px;
+  border-bottom-right-radius: 22px;
 }
 html[data-ui="material"] .mail-row > div:last-child {
   background: transparent !important;
@@ -637,9 +642,9 @@ html[data-ui="material"] .mail-row > div:last-child {
 html[data-ui="material"] .mail-row .bg-panel {
   background: transparent;
 }
-/* unread rows sit on a brighter container with a tinted edge */
+/* unread rows sit on a slightly brighter container */
 html[data-ui="material"] .mail-row:has(.font-semibold) {
-  background: color-mix(in srgb, var(--m3-surface-container, var(--bg-panel)) 82%, var(--fg) 18%);
+  background: var(--m3-surface-container, var(--bg-panel));
 }
 
 /* group headers breathe more */
@@ -658,14 +663,21 @@ html[data-ui="material"] .mail-row {
 
 /* 3. Floating pill bottom bar instead of a full-width strip */
 html.mobile[data-ui="material"] .bottom-nav {
-  left: 16px;
-  right: 16px;
-  bottom: calc(var(--safe-b, 0px) + 12px);
+  left: calc(var(--safe-l, 0px) + 20px);
+  right: calc(var(--safe-r, 0px) + 20px);
+  bottom: calc(var(--safe-b, 0px) + 10px);
+  height: 64px;
+  padding: 6px;
+  align-items: center;
   border-radius: 9999px;
-  border-top: none;
-  padding: 8px 8px 10px;
-  background: color-mix(in srgb, var(--m3-surface-container, var(--bg-panel)) 88%, transparent);
-  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.28), 0 1px 4px rgba(0, 0, 0, 0.18);
+  border: 1px solid color-mix(in srgb, var(--fg) 9%, transparent);
+  background: color-mix(in srgb, var(--m3-surface-container, var(--bg-panel)) 58%, transparent);
+  -webkit-backdrop-filter: blur(30px) saturate(1.8);
+  backdrop-filter: blur(30px) saturate(1.8);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3), 0 1px 3px rgba(0, 0, 0, 0.18);
+}
+html.mobile[data-ui="material"] .bn-item {
+  height: 100%;
 }
 html.mobile[data-ui="material"] .bottom-nav a,
 html.mobile[data-ui="material"] .bottom-nav button {
@@ -693,6 +705,22 @@ html[data-ui="material"] .m3-fab {
 html[data-ui="material"] .m3-fab:active {
   transform: scale(0.93);
   border-radius: 9999px;
+}
+/* Compose shrinks to an icon button while the list is scrolled, like Gmail. */
+.m3-fab .fab-label {
+  display: inline-block;
+  overflow: hidden;
+  white-space: nowrap;
+  max-width: 120px;
+  transition: max-width 0.35s var(--spring-fast), opacity 0.2s;
+}
+html.fab-mini .m3-fab {
+  gap: 0;
+  padding: 0 21px;
+}
+html.fab-mini .m3-fab .fab-label {
+  max-width: 0;
+  opacity: 0;
 }
 
 /* 5. Structured thread cards: surface-container cards, no hard borders, bigger radius */
@@ -723,4 +751,14 @@ html[data-ui="material"] .mail-row > div {
 html[data-ui="material"] main .px-5.pt-4,
 html[data-ui="material"] main [class*="pt-"][class*="px-"] > .text-muted:first-child {
   letter-spacing: 0.04em;
+}
+
+/* Gmail-style search pill in the phone app bar */
+html[data-ui="material"] .search-pill {
+  background: var(--m3-surface-high, var(--bg-sunken));
+}
+html[data-ui="glass"] .search-pill {
+  background: var(--glass-bg, var(--bg-sunken));
+  -webkit-backdrop-filter: blur(20px) saturate(1.8);
+  backdrop-filter: blur(20px) saturate(1.8);
 }
