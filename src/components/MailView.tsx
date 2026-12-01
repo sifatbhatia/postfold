@@ -424,11 +424,13 @@ export function MailView({ mode }: { mode: "mail" | "inbox" | "folder" }) {
         case "j":
         case "ArrowDown":
           e.preventDefault();
+          keyNav.current = true;
           setCursor((c) => Math.min(rows.length - 1, c + 1));
           break;
         case "k":
         case "ArrowUp":
           e.preventDefault();
+          keyNav.current = true;
           setCursor((c) => Math.max(0, c - 1));
           break;
         case "Enter":
@@ -465,7 +467,12 @@ export function MailView({ mode }: { mode: "mail" | "inbox" | "folder" }) {
     return () => window.removeEventListener("keydown", h);
   });
 
+  const keyNav = useRef(false);
   useEffect(() => {
+    // Only follow the cursor when it moved via the keyboard. Sync refreshes replace `rows`
+    // constantly; scrolling then yanks the list back to the cursor while the user is reading.
+    if (!keyNav.current) return;
+    keyNav.current = false;
     const r = rows[cursor];
     if (!r) return;
     scrollRef.current?.querySelector(`[data-row="${CSS.escape(r.id)}"]`)?.scrollIntoView({ block: "nearest" });

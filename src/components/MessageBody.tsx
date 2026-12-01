@@ -89,6 +89,7 @@ export function MessageBody({ html, text, sender }: { html: string; text: string
   const setSetting = useStore((s) => s.setSetting);
   const ref = useRef<HTMLIFrameElement>(null);
   const [height, setHeight] = useState(60);
+  const [ready, setReady] = useState(false);
   const allowedList: string[] = useMemo(() => {
     try {
       return JSON.parse(settings["images.allowed"] ?? "[]");
@@ -164,7 +165,12 @@ export function MessageBody({ html, text, sender }: { html: string; text: string
       } else setQuoted("none");
       // The html box's own height, not scrollHeight: scrollHeight never drops below the frame's viewport, so it feeds back on itself.
       // Skip while the frame has no width yet (hidden tab, first layout): content wrapped at 0px reports a huge height.
-      const measure = () => f.clientWidth > 0 && setHeight(Math.max(40, Math.ceil(d.documentElement.getBoundingClientRect().height)));
+      const measure = () => {
+        if (f.clientWidth <= 0) return;
+        setHeight(Math.max(40, Math.ceil(d.documentElement.getBoundingClientRect().height)));
+        // Reveal only once the frame has a real size, so the thread never shows the grow-from-60px dance.
+        requestAnimationFrame(() => setReady(true));
+      };
       let lastW = -1;
       // Shrink fixed-width layouts (600px newsletters) to the available width instead of clipping them.
       const fit = () => {
@@ -228,8 +234,8 @@ export function MessageBody({ html, text, sender }: { html: string; text: string
         title="message"
         sandbox="allow-same-origin"
         srcDoc={doc}
-        className={cx("block w-full border-0", designed ? "rounded-xl bg-white" : "bg-transparent")}
-        style={{ height }}
+        className={cx("block w-full border-0 transition-opacity duration-100", designed ? "rounded-xl bg-white" : "bg-transparent")}
+        style={{ height, opacity: ready ? 1 : 0 }}
       />
       {quoted !== "none" && <QuoteToggle shown={quoted === "shown"} onClick={toggleQuote} />}
     </div>
