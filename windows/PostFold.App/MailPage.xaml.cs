@@ -111,6 +111,16 @@ public sealed partial class MailPage : Page
         }
     }
 
+    /// <summary>The centered reading grid must fill the pane up to its MaxWidth — left to
+    /// XAML's measure it shrinks to the email's own width (newsletters are fixed narrow
+    /// tables), which made the reading column look tiny inside a wide pane.</summary>
+    private void OnReadingSizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        var available = e.NewSize.Width - 48; // horizontal padding
+        if (available <= 0) return;
+        ReadingContent.Width = Math.Min(880, available);
+    }
+
     private static string BuildHtmlDocument(string body) => $$"""
         <!DOCTYPE html>
         <html><head><meta charset="utf-8">

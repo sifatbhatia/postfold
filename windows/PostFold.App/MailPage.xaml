@@ -234,7 +234,7 @@
         <Grid Visibility="{x:Bind local:Ui.Show(Vm.ShowMail), Mode=OneWay}">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition x:Name="SidebarColumn" Width="264" />
-                <ColumnDefinition Width="320" MinWidth="280" />
+                <ColumnDefinition Width="340" MinWidth="280" MaxWidth="420" />
                 <ColumnDefinition Width="*" />
             </Grid.ColumnDefinitions>
 
@@ -363,8 +363,8 @@
                     </Button>
                 </Grid>
 
-                <ScrollViewer Grid.Row="1" HorizontalScrollMode="Disabled" VerticalScrollBarVisibility="Auto">
-                    <Grid MaxWidth="800" HorizontalAlignment="Center" Padding="24,8,24,40">
+                <ScrollViewer Grid.Row="1" x:Name="ReadingScroller" HorizontalScrollMode="Disabled" VerticalScrollBarVisibility="Auto" SizeChanged="OnReadingSizeChanged">
+                    <Grid x:Name="ReadingContent" MaxWidth="880" HorizontalAlignment="Center" Padding="24,8,24,40">
 
                         <!-- empty state: today's date over the app name -->
                         <StackPanel
