@@ -53,7 +53,7 @@ public sealed class FolderInfo
 }
 
 /// <summary>One row of the mail list: a thread collapsed to its latest message, mirroring the Rust list_threads query.</summary>
-public sealed class ThreadRow
+public sealed partial class ThreadRow
 {
     public string Id { get; set; } = "";
     public string AccountId { get; set; } = "";
@@ -78,7 +78,7 @@ public sealed class ThreadRow
     public List<string> Ids { get; set; } = [];
 }
 
-public sealed class MailMessage
+public sealed partial class MailMessage
 {
     public string Id { get; set; } = "";
     public string AccountId { get; set; } = "";
@@ -102,4 +102,40 @@ public sealed class MailMessage
     public string BodyHtml { get; set; } = "";
     public bool BodyLoaded { get; set; }
     public string ListUnsub { get; set; } = "";
+}
+
+/// <summary>Display-friendly projections over the raw models — shared by every future front end.</summary>
+public static class MailDisplay
+{
+    public static string WhenOf(long unixSeconds)
+    {
+        var local = DateTimeOffset.FromUnixTimeSeconds(unixSeconds).ToLocalTime();
+        var now = DateTimeOffset.Now;
+        if (local.Date == now.Date) return local.ToString("HH:mm");
+        if (local.Date == now.Date.AddDays(-1)) return "Yesterday";
+        if (local.Year == now.Year) return local.ToString("MMM d");
+        return local.ToString("yyyy-MM-dd");
+    }
+
+    public static string AddrsOf(List<Addr> addrs) =>
+        string.Join(", ", addrs.Select(a => string.IsNullOrEmpty(a.Name) ? a.Address : a.Name));
+}
+
+public sealed partial class ThreadRow
+{
+    public string DisplaySenders =>
+        Count > 1
+            ? $"{(string.IsNullOrEmpty(FromName) ? FromAddr : FromName)} +{Count - 1}"
+            : string.IsNullOrEmpty(FromName) ? FromAddr : FromName;
+    public string When => MailDisplay.WhenOf(Date);
+    public bool IsUnread => UnreadCount > 0;
+}
+
+public sealed partial class MailMessage
+{
+    public string FromDisplay => string.IsNullOrEmpty(FromName) ? FromAddr : $"{FromName} <{FromAddr}>";
+    public string ToDisplay => To.Count == 0 ? "" : $"to {MailDisplay.AddrsOf(To)}";
+    public string FullDate => DateTimeOffset.FromUnixTimeSeconds(Date).ToLocalTime().ToString("f");
+    public string HtmlBody => BodyHtml;
+    public string TextBody => BodyText;
 }
