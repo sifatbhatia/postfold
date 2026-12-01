@@ -1,0 +1,10 @@
+{
+  "profiles": {
+    "PostFold.App (Package)": {
+      "commandName": "MsixPackage"
+    },
+    "PostFold.App (Unpackaged)": {
+      "commandName": "Project"
+    }
+  }
+}

@@ -15,3 +15,8 @@ app-icon.png
 *.log
 src-tauri/gen/android/keystore.properties
 src-tauri/gen/apple/
+
+# WinUI / .NET
+windows/**/bin/
+windows/**/obj/
+windows/**/AppPackages/
