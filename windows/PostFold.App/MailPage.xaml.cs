@@ -1,5 +1,7 @@
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Input;
+using PostFold_App.Models;
 using PostFold_App.Services;
 using PostFold_App.ViewModels;
 
@@ -7,12 +9,16 @@ namespace PostFold_App;
 
 public sealed partial class MailPage : Page
 {
+    private const double WideBreakpoint = 900;
+
     public MailViewModel Vm { get; } = new();
 
+    private bool _sidebarOpen = true;
 
     public MailPage()
     {
         InitializeComponent();
+        SizeChanged += OnSizeChanged;
         Loaded += async (_, _) =>
         {
             AppServices.MailChanged += OnMailChanged;
@@ -21,37 +27,105 @@ public sealed partial class MailPage : Page
         Unloaded += (_, _) => AppServices.MailChanged -= OnMailChanged;
     }
 
-    private void OnMailChanged(string accountId) => Vm.RefreshThreads();
+    private void OnMailChanged(string accountId)
+    {
+        Vm.RebuildSidebar();
+        Vm.RefreshThreads();
+    }
 
-    private void PasswordBox_PasswordChanged(object sender, RoutedEventArgs e) =>
+    // ----- sidebar collapse, narrow-window behaviour -----
+
+    private void OnSizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        var wide = e.NewSize.Width >= WideBreakpoint;
+        if (wide != _sidebarOpen) SetSidebar(wide);
+    }
+
+    private void SetSidebar(bool open)
+    {
+        _sidebarOpen = open;
+        SidebarColumn.Width = open ? new GridLength(264) : new GridLength(0);
+        SidebarPane.Visibility = open ? Visibility.Visible : Visibility.Collapsed;
+        ShowSidebarButton.Visibility = open ? Visibility.Collapsed : Visibility.Visible;
+    }
+
+    private void OnToggleSidebar(object sender, RoutedEventArgs e) => SetSidebar(!_sidebarOpen);
+
+    // ----- selection -----
+
+    private void OnSidebarItemClick(object sender, ItemClickEventArgs e)
+    {
+        if (e.ClickedItem is SidebarRow row) Vm.SelectSidebar(row);
+    }
+
+    private void OnThreadSelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (e.AddedItems.Count > 0 && e.AddedItems[0] is ThreadEntry entry)
+            Vm.Selected = entry;
+    }
+
+    // ----- compose -----
+
+    private void OnComposeClick(object sender, RoutedEventArgs e) => Vm.NewMessageCommand.Execute(null);
+
+    protected override void OnKeyDown(KeyRoutedEventArgs e)
+    {
+        // ctrl+enter sends, but only while composing.
+        if (e.Key == Windows.System.VirtualKey.Enter && Vm.Composing &&
+            (Microsoft.UI.Input.InputKeyboardSource.GetKeyStateForCurrentThread(Windows.System.VirtualKey.Control).HasFlag(Windows.UI.Core.CoreVirtualKeyStates.Down)))
+        {
+            _ = Vm.SendAsync();
+            e.Handled = true;
+        }
+        base.OnKeyDown(e);
+    }
+
+    // ----- onboarding -----
+
+    private void OnboardPassword_Changed(object sender, RoutedEventArgs e) =>
         Vm.FormPassword = ((PasswordBox)sender).Password;
 
-    private async void AddAccount_Click(object sender, RoutedEventArgs e) => await Vm.AddAccountAsync();
+    private async void OnConnectClick(object sender, RoutedEventArgs e) => await Vm.AddAccountAsync();
 
-    private async void Sync_Click(object sender, RoutedEventArgs e) => await Vm.SyncNowAsync();
+    // ----- html bodies: render at the height of their content -----
 
-    private void ThreadList_SelectionChanged(object sender, SelectionChangedEventArgs e) =>
-        Vm.Selected = e.AddedItems.Count > 0 ? e.AddedItems[0] as PostFold.Core.Mail.ThreadRow : null;
-
-    private async void Body_Loaded(object sender, RoutedEventArgs e)
+    private async void OnHtmlBodyLoaded(object sender, RoutedEventArgs e)
     {
         if (sender is not WebView2 wv) return;
         var id = wv.Tag as string;
-        var msg = Vm.Messages.FirstOrDefault(m => m.Id == id);
-        if (msg is null) return;
+        var entry = Vm.Messages.FirstOrDefault(m => m.Id == id);
+        if (entry is null) return;
         try
         {
             await wv.EnsureCoreWebView2Async();
-            var body = msg.HtmlBody is { Length: > 0 } ? msg.HtmlBody : $"<pre style=\"white-space:pre-wrap;font-family:inherit\">{System.Net.WebUtility.HtmlEncode(msg.TextBody ?? "")}</pre>";
-            var theme = ActualTheme == ElementTheme.Dark
-                ? "<style>body{color:#eee;background:transparent}pre{color:#eee}</style>"
-                : "<style>body{color:#1a1a1a}</style>";
-            var html = $"<!DOCTYPE html><html><head><meta charset=\"utf-8\">{theme}<style>body{{font-family:'Segoe UI',sans-serif;font-size:14px;margin:0}}img{{max-width:100%}}</style></head><body>{body}</body></html>";
-            wv.NavigateToString(html);
+            wv.CoreWebView2.WebMessageReceived += (s, args) =>
+            {
+                if (double.TryParse(args.TryGetWebMessageAsString(), out var height) && height > 0)
+                    wv.Height = Math.Min(height + 8, 8000);
+            };
+            wv.CoreWebView2.NavigateToString(BuildHtmlDocument(entry.HtmlBody));
         }
         catch
         {
-            // WebView2 init is best-effort during fast scrolling; the body re-renders on reload.
+            // WebView2 init is best-effort during fast scrolling; a reload re-renders.
         }
     }
+
+    private static string BuildHtmlDocument(string body) => $$"""
+        <!DOCTYPE html>
+        <html><head><meta charset="utf-8">
+        <style>
+          html, body { margin: 0; padding: 0; background: transparent; }
+          body { color: #D6D3C8; font-family: 'Segoe UI Variable Text', 'Segoe UI', sans-serif; font-size: 15px; line-height: 1.55; }
+          img { max-width: 100%; height: auto; }
+          a { color: #8DB8E8; }
+          pre { white-space: pre-wrap; font-family: inherit; }
+          blockquote { margin: 0 0 0 12px; padding-left: 12px; border-left: 1px solid #413F3A; color: #9A978D; }
+        </style>
+        <script>
+          function report() { window.chrome.webview.postMessage(String(Math.ceil(document.documentElement.getBoundingClientRect().height))); }
+          window.addEventListener('load', function() { report(); setTimeout(report, 300); setTimeout(report, 1200); });
+        </script>
+        </head><body>{{body}}</body></html>
+        """;
 }

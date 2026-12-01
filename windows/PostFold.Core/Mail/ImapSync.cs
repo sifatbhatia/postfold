@@ -385,6 +385,40 @@ public sealed class ImapSync : IDisposable
         return result;
     }
 
+    // ---------- actions ----------
+
+    /// <summary>Move messages on the server: IMAP MOVE when available, copy+delete fallback.</summary>
+    public async Task MoveAsync(Account a, string folder, IReadOnlyList<long> uids, string targetPath, CancellationToken ct = default)
+    {
+        var client = await SessionAsync(a, ct);
+        var src = await client.GetFolderAsync(folder, ct);
+        await src.OpenAsync(MailKit.FolderAccess.ReadWrite, ct);
+        var ids = new MailKit.UniqueIdSet();
+        foreach (var u in uids) ids.Add(new MailKit.UniqueId((uint)u));
+        var dst = await client.GetFolderAsync(targetPath, ct);
+        try
+        {
+            await src.MoveToAsync(ids, dst, ct);
+        }
+        catch (NotSupportedException)
+        {
+            await src.CopyToAsync(ids, dst, ct);
+            await src.AddFlagsAsync(ids, MailKit.MessageFlags.Deleted, true, ct);
+            await src.ExpungeAsync(ct);
+        }
+    }
+
+    /// <summary>Set or clear the \Seen flag for messages in a folder.</summary>
+    public async Task SetSeenAsync(Account a, string folder, IReadOnlyList<long> uids, bool seen, CancellationToken ct = default)
+    {
+        var client = await SessionAsync(a, ct);
+        var src = await client.GetFolderAsync(folder, ct);
+        await src.OpenAsync(MailKit.FolderAccess.ReadWrite, ct);
+        var ids = new MailKit.UniqueIdSet();
+        foreach (var u in uids) ids.Add(new MailKit.UniqueId((uint)u));
+        await src.AddFlagsAsync(ids, MailKit.MessageFlags.Seen, seen, ct);
+    }
+
     // ---------- orchestration ----------
 
     /// <summary>Full account sync: folders, inbox, then every other selectable folder — port of sync_account.</summary>
@@ -402,7 +436,7 @@ public sealed class ImapSync : IDisposable
             foreach (var f in folders)
             {
                 if (!f.Selectable || f.Role is "inbox" or "all" or "flagged") continue;
-                var limit = f.Role is "junk" or "trash" ? 50 : 150;
+                var limit = f.Role is "junk" or "trash" ? 30 : f.Role.Length > 0 ? 150 : 40;
                 try
                 {
                     await SyncFolderAsync(a, f.Path, limit, ct);

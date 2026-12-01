@@ -107,6 +107,44 @@ public static class MailStore
         return nm;
     }
 
+    /// <summary>Local mirror of a server move: rewrite id+folder for each message.</summary>
+    public static void MoveLocal(PostFoldDb db, string accountId, string folder, IReadOnlyList<long> uids, string target)
+    {
+        db.With(c =>
+        {
+            foreach (var uid in uids)
+            {
+                using var cmd = c.CreateCommand();
+                cmd.CommandText = "UPDATE OR IGNORE messages SET id=$nid, folder=$t WHERE account_id=$a AND folder=$f AND uid=$u";
+                cmd.Parameters.AddWithValue("$nid", MessageKey(accountId, target, uid));
+                cmd.Parameters.AddWithValue("$t", target);
+                cmd.Parameters.AddWithValue("$a", accountId);
+                cmd.Parameters.AddWithValue("$f", folder);
+                cmd.Parameters.AddWithValue("$u", uid);
+                cmd.ExecuteNonQuery();
+            }
+            return 0;
+        });
+    }
+
+    public static void SetSeenLocal(PostFoldDb db, string accountId, string folder, IReadOnlyList<long> uids, bool seen)
+    {
+        db.With(c =>
+        {
+            foreach (var uid in uids)
+            {
+                using var cmd = c.CreateCommand();
+                cmd.CommandText = "UPDATE messages SET seen=$s WHERE account_id=$a AND folder=$f AND uid=$u";
+                cmd.Parameters.AddWithValue("$s", seen ? 1 : 0);
+                cmd.Parameters.AddWithValue("$a", accountId);
+                cmd.Parameters.AddWithValue("$f", folder);
+                cmd.Parameters.AddWithValue("$u", uid);
+                cmd.ExecuteNonQuery();
+            }
+            return 0;
+        });
+    }
+
     private static readonly JsonSerializerOptions JsonOpts = new() { PropertyNameCaseInsensitive = true };
 
     private static List<Addr> ReadAddrs(string json)

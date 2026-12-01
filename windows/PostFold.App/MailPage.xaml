@@ -5,219 +5,519 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:local="using:PostFold_App"
-    xmlns:mail="using:PostFold.Core.Mail"
+    xmlns:models="using:PostFold_App.Models"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    Background="{StaticResource PfBg}"
     mc:Ignorable="d">
+
     <Page.Resources>
-        <local:BoolToVisibilityConverter x:Key="BoolToVis" />
-        <local:InvertBoolToVisibilityConverter x:Key="InvBoolToVis" />
-        <local:UnreadFontWeightConverter x:Key="UnreadWeight" />
-        <local:InverseBoolConverter x:Key="InverseBool" />
+        <!-- Sidebar: section headings in small mono, rows as plain text with a 2px rule when active. -->
+        <DataTemplate x:Key="SidebarHeadingTemplate" x:DataType="models:SidebarHeading">
+            <TextBlock
+                Margin="14,22,14,6"
+                FontFamily="Cascadia Mono"
+                FontSize="11"
+                Foreground="{StaticResource PfTextFaint}"
+                Text="{x:Bind Label}" />
+        </DataTemplate>
+        <DataTemplate x:Key="SidebarRowTemplate" x:DataType="models:SidebarRow">
+            <Border
+                Padding="12,7,8,7"
+                BorderBrush="{x:Bind local:Ui.RowRule(Active), Mode=OneWay}"
+                BorderThickness="2,0,0,0">
+                <TextBlock
+                    FontSize="14"
+                    Foreground="{x:Bind local:Ui.RowText(Active), Mode=OneWay}"
+                    MaxLines="1"
+                    Text="{x:Bind Title}"
+                    TextTrimming="CharacterEllipsis" />
+            </Border>
+        </DataTemplate>
+        <local:SidebarTemplateSelector
+            x:Key="SidebarTemplates"
+            Header="{StaticResource SidebarHeadingTemplate}"
+            Row="{StaticResource SidebarRowTemplate}" />
+
+        <!-- Message list: day headings, then rows of sender / subject / preview. -->
+        <DataTemplate x:Key="MailDayTemplate" x:DataType="models:MailDayHeader">
+            <TextBlock
+                Margin="16,20,16,6"
+                FontFamily="Cascadia Mono"
+                FontSize="11"
+                Foreground="{StaticResource PfTextFaint}"
+                Text="{x:Bind Label}" />
+        </DataTemplate>
+        <DataTemplate x:Key="ThreadRowTemplate" x:DataType="models:ThreadEntry">
+            <Border
+                Padding="12,7,12,7"
+                BorderBrush="{x:Bind local:Ui.RowRule(Active), Mode=OneWay}"
+                BorderThickness="2,0,0,0">
+                <StackPanel Spacing="1">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock
+                            FontSize="14"
+                            FontWeight="{x:Bind local:Ui.SenderWeight(Unread)}"
+                            Foreground="{x:Bind local:Ui.ThreadText(Unread)}"
+                            MaxLines="1"
+                            Text="{x:Bind Sender}"
+                            TextTrimming="CharacterEllipsis" />
+                        <TextBlock
+                            Grid.Column="1"
+                            FontFamily="Cascadia Mono"
+                            FontSize="11"
+                            Foreground="{StaticResource PfTextFaint}"
+                            Text="{x:Bind When}" />
+                    </Grid>
+                    <TextBlock
+                        FontSize="14"
+                        Foreground="{x:Bind local:Ui.ThreadText(Unread)}"
+                        MaxLines="1"
+                        Text="{x:Bind Subject}"
+                        TextTrimming="CharacterEllipsis" />
+                    <TextBlock
+                        FontSize="13"
+                        Foreground="{StaticResource PfTextDim}"
+                        MaxLines="1"
+                        Text="{x:Bind Preview}"
+                        TextTrimming="CharacterEllipsis" />
+                </StackPanel>
+            </Border>
+        </DataTemplate>
+        <local:MailListTemplateSelector
+            x:Key="MailListTemplates"
+            Header="{StaticResource MailDayTemplate}"
+            Row="{StaticResource ThreadRowTemplate}" />
+
+        <!-- Reading pane: a message is mono metadata, a hairline, then the body on the page. -->
+        <DataTemplate x:Key="MessageTemplate" x:DataType="models:MessageEntry">
+            <StackPanel Margin="0,0,0,34">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock
+                        FontSize="14"
+                        Foreground="{StaticResource PfTextBright}"
+                        Text="{x:Bind FromDisplay}"
+                        TextTrimming="CharacterEllipsis" />
+                    <TextBlock
+                        Grid.Column="1"
+                        FontFamily="Cascadia Mono"
+                        FontSize="11"
+                        Foreground="{StaticResource PfTextFaint}"
+                        Text="{x:Bind FullDate}" />
+                </Grid>
+                <TextBlock
+                    Margin="0,1,0,0"
+                    FontFamily="Cascadia Mono"
+                    FontSize="11"
+                    Foreground="{StaticResource PfTextFaint}"
+                    Text="{x:Bind ToDisplay}" />
+                <Border Height="1" Margin="0,12,0,14" Background="{StaticResource PfBorder}" />
+                <TextBlock
+                    FontSize="15"
+                    Foreground="{StaticResource PfText}"
+                    IsTextSelectionEnabled="True"
+                    LineHeight="23"
+                    Text="{x:Bind TextBody}"
+                    TextWrapping="Wrap"
+                    Visibility="{x:Bind local:Ui.Show(HasText)}" />
+                <WebView2
+                    x:Name="HtmlBodyView"
+                    Height="60"
+                    HorizontalAlignment="Stretch"
+                    DefaultBackgroundColor="Transparent"
+                    Loaded="OnHtmlBodyLoaded"
+                    Tag="{x:Bind Id}"
+                    Visibility="{x:Bind local:Ui.Show(HasHtml)}" />
+            </StackPanel>
+        </DataTemplate>
     </Page.Resources>
 
-    <Grid Background="{ThemeResource PfCanvasBrush}">
-        <!--  Onboarding: shown when no accounts exist  -->
-        <Border
-            HorizontalAlignment="Center"
-            VerticalAlignment="Center"
-            Padding="40,32"
-            Background="{ThemeResource PfCardBrush}"
-            BorderBrush="{ThemeResource PfCardStrokeBrush}"
-            BorderThickness="1"
-            CornerRadius="16">
-        <StackPanel
-            Width="360"
-            Spacing="12"
-            Visibility="{x:Bind Vm.ShowOnboarding, Mode=OneWay, Converter={StaticResource BoolToVis}}">
-            <TextBlock
-                FontSize="30"
-                FontWeight="Bold"
-                Foreground="{ThemeResource PfTextPrimary}"
-                Text="PostFold" />
-            <TextBlock
-                Foreground="{ThemeResource PfTextSecondary}"
-                Text="Add your first email account."
-                TextWrapping="Wrap" />
-            <TextBox
-                x:Name="EmailBox"
-                Header="Email address"
-                Text="{x:Bind Vm.FormEmail, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
-            <PasswordBox x:Name="PasswordBox" Header="Password" PasswordChanged="PasswordBox_PasswordChanged" />
-            <TextBox
-                Header="IMAP server"
-                PlaceholderText="imap.example.com"
-                Text="{x:Bind Vm.FormImapHost, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
-            <NumberBox
-                Header="IMAP port"
-                Minimum="1"
-                Maximum="65535"
-                SpinButtonPlacementMode="Hidden"
-                Value="{x:Bind Vm.FormImapPort, Mode=TwoWay}" />
-            <TextBox
-                Header="SMTP server"
-                Text="{x:Bind Vm.FormSmtpHost, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
-            <NumberBox
-                Header="SMTP port"
-                Minimum="1"
-                Maximum="65535"
-                SpinButtonPlacementMode="Hidden"
-                Value="{x:Bind Vm.FormSmtpPort, Mode=TwoWay}" />
-            <InfoBar
-                IsOpen="{x:Bind Vm.HasFormError, Mode=OneWay}"
-                IsClosable="False"
-                Message="{x:Bind Vm.FormError, Mode=OneWay}"
-                Severity="Error" />
-            <Button
-                HorizontalAlignment="Stretch"
-                Click="AddAccount_Click"
-                Content="Connect"
-                IsEnabled="{x:Bind Vm.FormBusy, Mode=OneWay, Converter={StaticResource InverseBool}}"
-                Style="{ThemeResource AccentButtonStyle}" />
-        </StackPanel>
-        </Border>
+    <Grid>
+        <!-- ======================= ONBOARDING ======================= -->
+        <Grid Visibility="{x:Bind local:Ui.Show(Vm.ShowOnboarding), Mode=OneWay}">
+            <StackPanel
+                HorizontalAlignment="Center"
+                VerticalAlignment="Center"
+                Width="340"
+                Spacing="4">
+                <TextBlock
+                    Margin="0,0,0,2"
+                    FontSize="30"
+                    FontWeight="SemiBold"
+                    Foreground="{StaticResource PfTextBright}"
+                    Text="PostFold" />
+                <TextBlock
+                    Margin="0,0,0,24"
+                    FontSize="14"
+                    Foreground="{StaticResource PfTextDim}"
+                    Text="Your mail, quiet and in one place." />
 
-        <!--  Mail three-pane: list + reading  -->
-        <Grid Visibility="{x:Bind Vm.ShowOnboarding, Mode=OneWay, Converter={StaticResource InvBoolToVis}}">
+                <Button
+                    HorizontalAlignment="Left"
+                    AutomationProperties.AutomationId="GoogleSignIn"
+                    Command="{x:Bind Vm.GoogleSignInCommand}"
+                    Content="sign in with google"
+                    IsEnabled="{x:Bind Vm.FormNotBusy, Mode=OneWay}"
+                    Style="{StaticResource PrimaryButtonStyle}" />
+                <Grid Margin="0,18,0,16" ColumnSpacing="12">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <Border Height="1" VerticalAlignment="Center" Background="{StaticResource PfBorder}" />
+                    <TextBlock
+                        Grid.Column="1"
+                        FontFamily="Cascadia Mono"
+                        FontSize="11"
+                        Foreground="{StaticResource PfTextFaint}"
+                        Text="or a server manually" />
+                    <Border Grid.Column="2" Height="1" VerticalAlignment="Center" Background="{StaticResource PfBorder}" />
+                </Grid>
+
+                <TextBlock FontFamily="Cascadia Mono" FontSize="11" Foreground="{StaticResource PfTextFaint}" Text="email" />
+                <TextBox AutomationProperties.AutomationId="OnboardEmail" Text="{x:Bind Vm.FormEmail, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                <Border Height="1" Margin="0,0,0,12" Background="{StaticResource PfBorder}" />
+
+                <TextBlock FontFamily="Cascadia Mono" FontSize="11" Foreground="{StaticResource PfTextFaint}" Text="password" />
+                <PasswordBox x:Name="OnboardPasswordBox" AutomationProperties.AutomationId="OnboardPassword" PasswordChanged="OnboardPassword_Changed" />
+                <Border Height="1" Margin="0,0,0,12" Background="{StaticResource PfBorder}" />
+
+                <TextBlock FontFamily="Cascadia Mono" FontSize="11" Foreground="{StaticResource PfTextFaint}" Text="imap server · port" />
+                <Grid ColumnSpacing="12">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="86" />
+                    </Grid.ColumnDefinitions>
+                    <TextBox AutomationProperties.AutomationId="OnboardImapHost" Text="{x:Bind Vm.FormImapHost, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                    <TextBox Grid.Column="1" AutomationProperties.AutomationId="OnboardImapPort" InputScope="Number" Text="{x:Bind Vm.FormImapPortText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                </Grid>
+                <Border Height="1" Margin="0,0,0,12" Background="{StaticResource PfBorder}" />
+
+                <TextBlock FontFamily="Cascadia Mono" FontSize="11" Foreground="{StaticResource PfTextFaint}" Text="smtp server · port" />
+                <Grid ColumnSpacing="12">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="86" />
+                    </Grid.ColumnDefinitions>
+                    <TextBox AutomationProperties.AutomationId="OnboardSmtpHost" Text="{x:Bind Vm.FormSmtpHost, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                    <TextBox Grid.Column="1" AutomationProperties.AutomationId="OnboardSmtpPort" InputScope="Number" Text="{x:Bind Vm.FormSmtpPortText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                </Grid>
+                <Border Height="1" Margin="0,0,0,20" Background="{StaticResource PfBorder}" />
+
+                <TextBlock
+                    Margin="0,0,0,10"
+                    FontSize="13"
+                    Foreground="{StaticResource PfError}"
+                    Text="{x:Bind Vm.FormError, Mode=OneWay}"
+                    TextWrapping="Wrap"
+                    Visibility="{x:Bind local:Ui.Show(Vm.HasFormError), Mode=OneWay}" />
+                <Button
+                    HorizontalAlignment="Left"
+                    AutomationProperties.AutomationId="OnboardConnect"
+                    Click="OnConnectClick"
+                    IsEnabled="{x:Bind Vm.FormNotBusy, Mode=OneWay}"
+                    Style="{StaticResource QuietButtonStyle}">
+                    <TextBlock FontSize="14" Foreground="{StaticResource PfAccent}" Text="connect" />
+                </Button>
+            </StackPanel>
+        </Grid>
+
+        <!-- ======================= MAIL ======================= -->
+        <Grid Visibility="{x:Bind local:Ui.Show(Vm.ShowMail), Mode=OneWay}">
             <Grid.ColumnDefinitions>
+                <ColumnDefinition x:Name="SidebarColumn" Width="264" />
                 <ColumnDefinition Width="380" />
                 <ColumnDefinition Width="*" />
             </Grid.ColumnDefinitions>
 
-            <!--  thread list  -->
-            <Grid BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}" BorderThickness="0,0,1,0">
+            <!-- sidebar: toggle + compose, search, folders, sections -->
+            <Grid
+                x:Name="SidebarPane"
+                Background="{StaticResource PfSidebar}"
+                BorderBrush="{StaticResource PfBorder}"
+                BorderThickness="0,0,1,0">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+
+                <Grid Height="56" Padding="14,0">
+                    <Button
+                        HorizontalAlignment="Left"
+                        AutomationProperties.AutomationId="SidebarToggle"
+                        Click="OnToggleSidebar"
+                        Padding="8"
+                        Style="{StaticResource QuietButtonStyle}"
+                        ToolTipService.ToolTip="Hide sidebar">
+                        <FontIcon FontSize="16" Foreground="{StaticResource PfTextDim}" Glyph="&#xE89F;" />
+                    </Button>
+                    <Button
+                        HorizontalAlignment="Right"
+                        AutomationProperties.AutomationId="SidebarCompose"
+                        Click="OnComposeClick"
+                        Padding="8"
+                        Style="{StaticResource QuietButtonStyle}"
+                        ToolTipService.ToolTip="Write a message">
+                        <FontIcon FontSize="16" Foreground="{StaticResource PfTextDim}" Glyph="&#xE70F;" />
+                    </Button>
+                </Grid>
+
+                <TextBox
+                    Grid.Row="1"
+                    Margin="14,0,14,6"
+                    Padding="10,6"
+                    AutomationProperties.AutomationId="SidebarSearch"
+                    Background="Transparent"
+                    BorderThickness="0"
+                    FontSize="14"
+                    PlaceholderText="Search mail"
+                    Text="{x:Bind Vm.Query, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+
+                <ListView
+                    x:Name="SidebarList"
+                    Grid.Row="2"
+                    Padding="6,0"
+                    IsItemClickEnabled="True"
+                    ItemClick="OnSidebarItemClick"
+                    ItemTemplateSelector="{StaticResource SidebarTemplates}"
+                    ItemsSource="{x:Bind Vm.SidebarEntries}"
+                    SelectionMode="None">
+                    <ListView.ItemContainerStyle>
+                        <Style TargetType="ListViewItem">
+                            <Setter Property="Padding" Value="0" />
+                            <Setter Property="Margin" Value="0" />
+                            <Setter Property="MinHeight" Value="0" />
+                            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                        </Style>
+                    </ListView.ItemContainerStyle>
+                </ListView>
+            </Grid>
+
+            <!-- message list pane -->
+            <Grid Grid.Column="1" BorderBrush="{StaticResource PfBorder}" BorderThickness="0,0,1,0">
+                <ListView
+                    x:Name="ThreadList"
+                    Padding="4,0"
+                    ItemTemplateSelector="{StaticResource MailListTemplates}"
+                    ItemsSource="{x:Bind Vm.Entries}"
+                    SelectionChanged="OnThreadSelectionChanged"
+                    SelectionMode="Single">
+                    <ListView.ItemContainerStyle>
+                        <Style TargetType="ListViewItem">
+                            <Setter Property="Padding" Value="0" />
+                            <Setter Property="Margin" Value="0" />
+                            <Setter Property="MinHeight" Value="0" />
+                            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                        </Style>
+                    </ListView.ItemContainerStyle>
+                </ListView>
+            </Grid>
+
+            <!-- reading pane -->
+            <Grid Grid.Column="2">
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="*" />
                 </Grid.RowDefinitions>
-                <Grid Padding="12,8">
+
+                <!-- top bar: sync state left, compose and settings right -->
+                <Grid Height="56" Padding="18,0,24,0" ColumnSpacing="20">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <Button
+                        x:Name="ShowSidebarButton"
+                        Click="OnToggleSidebar"
+                        Padding="8"
+                        Style="{StaticResource QuietButtonStyle}"
+                        ToolTipService.ToolTip="Show sidebar"
+                        Visibility="Collapsed">
+                        <FontIcon FontSize="16" Foreground="{StaticResource PfTextDim}" Glyph="&#xE8A0;" />
+                    </Button>
                     <TextBlock
+                        Grid.Column="1"
                         VerticalAlignment="Center"
-                        FontSize="20"
-                        FontWeight="SemiBold"
-                        Text="Inbox" />
-                    <StackPanel
-                        HorizontalAlignment="Right"
-                        VerticalAlignment="Center"
-                        Orientation="Horizontal"
-                        Spacing="4">
-                        <ProgressRing
-                            Width="16"
-                            Height="16"
-                            IsIndeterminate="{x:Bind Vm.Syncing, Mode=OneWay}"
-                            Visibility="{x:Bind Vm.Syncing, Mode=OneWay, Converter={StaticResource BoolToVis}}" />
-                        <Button x:Name="SyncButton" Click="Sync_Click">
-                            <FontIcon Glyph="&#xE72C;" FontSize="14" />
-                        </Button>
-                    </StackPanel>
+                        FontFamily="Cascadia Mono"
+                        FontSize="11"
+                        Foreground="{StaticResource PfTextFaint}"
+                        Text="{x:Bind Vm.Status, Mode=OneWay}"
+                        Visibility="{x:Bind local:Ui.Show(Vm.HasStatus), Mode=OneWay}" />
+                    <Button Grid.Column="3" HorizontalAlignment="Right" AutomationProperties.AutomationId="TopCompose" Click="OnComposeClick" Style="{StaticResource QuietButtonStyle}">
+                        <TextBlock FontSize="14" Foreground="{StaticResource PfTextDim}" Text="compose" />
+                    </Button>
+                    <Button Grid.Column="4" AutomationProperties.AutomationId="TopSettings" Style="{StaticResource QuietButtonStyle}">
+                        <TextBlock FontSize="14" Foreground="{StaticResource PfTextDim}" Text="settings" />
+                    </Button>
                 </Grid>
-                <ListView
-                    x:Name="ThreadList"
-                    ItemContainerStyle="{StaticResource PfThreadItem}"
-                    Grid.Row="1"
-                    IsItemClickEnabled="True"
-                    ItemsSource="{x:Bind Vm.Threads, Mode=OneWay}"
-                    SelectionChanged="ThreadList_SelectionChanged"
-                    SelectionMode="Single">
-                    <ListView.ItemTemplate>
-                        <DataTemplate x:DataType="mail:ThreadRow">
-                            <Grid Padding="4,6">
+
+                <ScrollViewer Grid.Row="1" HorizontalScrollMode="Disabled" VerticalScrollBarVisibility="Auto">
+                    <Grid MaxWidth="720" HorizontalAlignment="Center" Padding="28,8,28,40">
+
+                        <!-- empty state: today's date over the app name -->
+                        <StackPanel
+                            HorizontalAlignment="Center"
+                            Margin="0,120,0,0"
+                            Spacing="6"
+                            Visibility="{x:Bind local:Ui.Show(Vm.ShowEmpty), Mode=OneWay}">
+                            <TextBlock
+                                HorizontalAlignment="Center"
+                                FontSize="20"
+                                Foreground="{StaticResource PfTextDim}"
+                                Text="{x:Bind local:Ui.Today()}" />
+                            <TextBlock
+                                HorizontalAlignment="Center"
+                                FontFamily="Cascadia Mono"
+                                FontSize="12"
+                                Foreground="{StaticResource PfTextFaint}"
+                                Text="postfold" />
+                        </StackPanel>
+
+                        <!-- thread reading -->
+                        <StackPanel Visibility="{x:Bind local:Ui.Show(Vm.ShowThread), Mode=OneWay}">
+                            <TextBlock
+                                Margin="0,6,0,4"
+                                FontSize="22"
+                                FontWeight="SemiBold"
+                                Foreground="{StaticResource PfTextBright}"
+                                Text="{x:Bind Vm.Subject, Mode=OneWay}"
+                                TextWrapping="Wrap" />
+                            <Grid Margin="0,0,0,18" ColumnSpacing="16">
                                 <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <Button AutomationProperties.AutomationId="ReplyAction" Command="{x:Bind Vm.ReplyCommand}" Style="{StaticResource QuietButtonStyle}">
+                                    <TextBlock FontSize="13" Foreground="{StaticResource PfAccent}" Text="reply" />
+                                </Button>
+                                <Button Grid.Column="1" AutomationProperties.AutomationId="ArchiveAction" Command="{x:Bind Vm.ArchiveCommand}" Style="{StaticResource QuietButtonStyle}">
+                                    <TextBlock FontSize="13" Foreground="{StaticResource PfTextDim}" Text="archive" />
+                                </Button>
+                                <Button Grid.Column="2" AutomationProperties.AutomationId="DeleteAction" Command="{x:Bind Vm.DeleteCommand}" Style="{StaticResource QuietButtonStyle}">
+                                    <TextBlock FontSize="13" Foreground="{StaticResource PfTextDim}" Text="delete" />
+                                </Button>
+                            </Grid>
+                            <ItemsControl ItemTemplate="{StaticResource MessageTemplate}" ItemsSource="{x:Bind Vm.Messages, Mode=OneWay}" />
+                        </StackPanel>
+
+                        <!-- compose: no boxed form, a hairline and quiet labels -->
+                        <StackPanel Visibility="{x:Bind local:Ui.Show(Vm.Composing), Mode=OneWay}">
+                            <Border Height="1" Margin="0,6,0,18" Background="{StaticResource PfBorder}" />
+                            <Grid Margin="0,0,0,2" ColumnSpacing="14">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock
+                                    VerticalAlignment="Center"
+                                    FontFamily="Cascadia Mono"
+                                    FontSize="12"
+                                    Foreground="{StaticResource PfTextDim}"
+                                    Text="to" />
+                                <TextBox Grid.Column="1" AutomationProperties.AutomationId="ComposeTo" Text="{x:Bind Vm.ComposeTo, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                            </Grid>
+                            <Border Height="1" Margin="0,4,0,10" Background="{StaticResource PfBorder}" />
+                            <Grid Margin="0,0,0,2" ColumnSpacing="14">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock
+                                    VerticalAlignment="Center"
+                                    FontFamily="Cascadia Mono"
+                                    FontSize="12"
+                                    Foreground="{StaticResource PfTextDim}"
+                                    Text="subject" />
+                                <TextBox Grid.Column="1" AutomationProperties.AutomationId="ComposeSubject" Text="{x:Bind Vm.ComposeSubject, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                            </Grid>
+                            <Border Height="1" Margin="0,4,0,12" Background="{StaticResource PfBorder}" />
+                            <TextBox
+                                MinHeight="200"
+                                AcceptsReturn="True"
+                                AutomationProperties.AutomationId="ComposeBody"
+                                FontSize="15"
+                                PlaceholderText="Write your message"
+                                Text="{x:Bind Vm.ComposeBody, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                TextWrapping="Wrap" />
+
+                            <!-- status line: attach left, hints and send right -->
+                            <Grid Margin="0,12,0,0" ColumnSpacing="18">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
                                     <ColumnDefinition Width="*" />
                                     <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
-                                <Grid.RowDefinitions>
-                                    <RowDefinition Height="Auto" />
-                                    <RowDefinition Height="Auto" />
-                                    <RowDefinition Height="Auto" />
-                                </Grid.RowDefinitions>
-                                <TextBlock
-                                    FontSize="14"
-                                    FontWeight="{x:Bind IsUnread, Converter={StaticResource UnreadWeight}}"
-                                    Foreground="{ThemeResource PfTextPrimary}"
-                                    Text="{x:Bind DisplaySenders}"
-                                    TextTrimming="CharacterEllipsis" />
+                                <Button IsEnabled="False" Style="{StaticResource QuietButtonStyle}">
+                                    <TextBlock FontFamily="Cascadia Mono" FontSize="12" Foreground="{StaticResource PfTextDim}" Text="+ attach" />
+                                </Button>
                                 <TextBlock
                                     Grid.Column="1"
-                                    Foreground="{ThemeResource PfTextSecondary}"
-                                    Style="{ThemeResource CaptionTextBlockStyle}"
-                                    Text="{x:Bind When}" />
+                                    VerticalAlignment="Center"
+                                    FontFamily="Cascadia Mono"
+                                    FontSize="12"
+                                    Foreground="{StaticResource PfError}"
+                                    Text="{x:Bind Vm.ComposeStatus, Mode=OneWay}" />
                                 <TextBlock
-                                    Grid.Row="1"
-                                    Grid.ColumnSpan="2"
-                                    FontWeight="{x:Bind IsUnread, Converter={StaticResource UnreadWeight}}"
-                                    Text="{x:Bind Subject}"
-                                    TextTrimming="CharacterEllipsis" />
-                                <StackPanel
-                                    Grid.Row="2"
-                                    Grid.ColumnSpan="2"
-                                    Orientation="Horizontal"
-                                    Spacing="6">
-                                    <TextBlock
-                                        Foreground="{ThemeResource PfTextTertiary}"
-                                        Style="{ThemeResource CaptionTextBlockStyle}"
-                                        Text="{x:Bind Snippet}"
-                                        TextTrimming="CharacterEllipsis" />
-                                </StackPanel>
+                                    Grid.Column="2"
+                                    VerticalAlignment="Center"
+                                    FontFamily="Cascadia Mono"
+                                    FontSize="12"
+                                    Foreground="{StaticResource PfTextFaint}"
+                                    Text="ctrl+enter sends" />
+                                <Button
+                                    Grid.Column="3"
+                                    Margin="16,0,0,0"
+                                    AutomationProperties.AutomationId="ComposeSend"
+                                    Command="{x:Bind Vm.SendCommand}"
+                                    IsEnabled="{x:Bind Vm.CanSend, Mode=OneWay}"
+                                    Style="{StaticResource QuietButtonStyle}">
+                                    <TextBlock FontSize="15" Foreground="{StaticResource PfAccent}" Text="send" />
+                                </Button>
                             </Grid>
-                        </DataTemplate>
-                    </ListView.ItemTemplate>
-                </ListView>
-            </Grid>
+                            <Button
+                                Margin="0,8,0,0"
+                                HorizontalAlignment="Left"
+                                AutomationProperties.AutomationId="ComposeDiscard"
+                                Command="{x:Bind Vm.DiscardComposeCommand}"
+                                Style="{StaticResource QuietButtonStyle}">
+                                <TextBlock FontFamily="Cascadia Mono" FontSize="12" Foreground="{StaticResource PfTextFaint}" Text="discard" />
+                            </Button>
+                        </StackPanel>
+                    </Grid>
+                </ScrollViewer>
 
-            <!--  reading pane  -->
-            <ScrollViewer Grid.Column="1" Padding="16,8">
-                <StackPanel Spacing="12">
-                    <TextBlock
-                        Foreground="{ThemeResource PfTextSecondary}"
-                        HorizontalAlignment="Center"
-                        Margin="0,40"
-                        Text="Select a conversation"
-                        Visibility="{x:Bind Vm.HasSelection, Mode=OneWay, Converter={StaticResource InvBoolToVis}}" />
-                    <ItemsControl ItemsSource="{x:Bind Vm.Messages, Mode=OneWay}">
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate x:DataType="mail:MailMessage">
-                                <Border
-                                    Padding="16"
-                                    Background="{ThemeResource PfCardBrush}"
-                                    BorderBrush="{ThemeResource PfCardStrokeBrush}"
-                                    BorderThickness="1"
-                                    CornerRadius="8">
-                                    <StackPanel Spacing="8">
-                                        <Grid>
-                                            <Grid.ColumnDefinitions>
-                                                <ColumnDefinition Width="*" />
-                                                <ColumnDefinition Width="Auto" />
-                                            </Grid.ColumnDefinitions>
-                                            <StackPanel>
-                                                <TextBlock FontWeight="SemiBold" Text="{x:Bind FromDisplay}" />
-                                                <TextBlock
-                                                    Foreground="{ThemeResource PfTextSecondary}"
-                                                    Style="{ThemeResource CaptionTextBlockStyle}"
-                                                    Text="{x:Bind ToDisplay}" />
-                                            </StackPanel>
-                                            <TextBlock
-                                                Grid.Column="1"
-                                                Foreground="{ThemeResource PfTextSecondary}"
-                                                Style="{ThemeResource CaptionTextBlockStyle}"
-                                                Text="{x:Bind FullDate}" />
-                                        </Grid>
-                                        <WebView2
-                                            x:Name="Body"
-                                            HorizontalAlignment="Stretch"
-                                            DefaultBackgroundColor="Transparent"
-                                            Loaded="Body_Loaded"
-                                            Tag="{x:Bind Id}" />
-                                    </StackPanel>
-                                </Border>
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
-                    <TextBlock
-                        HorizontalAlignment="Center"
-                        Foreground="{ThemeResource PfTextSecondary}"
-                        Text="{x:Bind Vm.Status, Mode=OneWay}" />
-                </StackPanel>
-            </ScrollViewer>
+                <!-- sections not yet ported: same language, quiet placeholder -->
+                <Grid Grid.Row="1" Background="{StaticResource PfBg}" Visibility="{x:Bind local:Ui.Show(Vm.HasActiveSection), Mode=OneWay}">
+                    <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="6">
+                        <TextBlock
+                            HorizontalAlignment="Center"
+                            FontSize="20"
+                            Foreground="{StaticResource PfTextDim}"
+                            Text="{x:Bind Vm.ActiveSection, Mode=OneWay}" />
+                        <TextBlock
+                            HorizontalAlignment="Center"
+                            FontFamily="Cascadia Mono"
+                            FontSize="12"
+                            Foreground="{StaticResource PfTextFaint}"
+                            Text="coming with the core port" />
+                    </StackPanel>
+                </Grid>
+            </Grid>
         </Grid>
     </Grid>
 </Page>

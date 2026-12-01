@@ -21,6 +21,21 @@ public static class MessageParser
         return collapsed.Length <= 200 ? collapsed : collapsed[..200];
     }
 
+    /// <summary>Readable preview text out of HTML mail: drop style/script/comment content,
+    /// strip tags, decode entities, remove zero-width characters and leftover css fragments.</summary>
+    public static string MakeHtmlSnippet(string html)
+    {
+        var s = System.Text.RegularExpressions.Regex.Replace(html, "(?is)<(script|style|head)[^>]*>.*?</\\1>", " ");
+        s = System.Text.RegularExpressions.Regex.Replace(s, "(?is)<!--.*?-->", " ");
+        s = System.Text.RegularExpressions.Regex.Replace(s, "(?s)<[^>]+>", " ");
+        s = System.Net.WebUtility.HtmlDecode(s);
+        // zero-width characters and outlook conditional-comment residue
+        s = System.Text.RegularExpressions.Regex.Replace(s, "[\u200B\u200C\u200D\uFEFF\u00AD]", "");
+        s = System.Text.RegularExpressions.Regex.Replace(s, @"\[if|\[endif]|endif\]", " ");
+        var collapsed = string.Join(' ', s.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
+        return collapsed.Length <= 200 ? collapsed : collapsed[..200];
+    }
+
     public static string ThreadIdOf(ParsedMessage p, string fallback)
     {
         var firstRef = p.Refs.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries).FirstOrDefault();
@@ -99,15 +114,11 @@ public static class MessageParser
             });
         }
 
-        p.Snippet = MakeSnippet(p.BodyText);
-        if (string.IsNullOrWhiteSpace(p.Snippet) && !string.IsNullOrWhiteSpace(p.BodyHtml))
-        {
-            // HTML-only mail: strip tags for a usable snippet.
-            var stripped = System.Text.RegularExpressions.Regex.Replace(p.BodyHtml, "<[^>]+>", " ");
-            stripped = System.Net.WebUtility.HtmlDecode(stripped);
-            var collapsed = string.Join(' ', stripped.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
-            p.Snippet = collapsed.Length <= 200 ? collapsed : collapsed[..200];
-        }
+        // Snippet: when an HTML body exists it is the authoritative display part — plaintext
+        // alternatives in newsletters are usually machine junk (tracking URLs, css dumps).
+        p.Snippet = p.BodyHtml is { Length: > 0 } ? MakeHtmlSnippet(p.BodyHtml) : MakeSnippet(p.BodyText);
+        if (string.IsNullOrWhiteSpace(p.Snippet))
+            p.Snippet = MakeSnippet(p.BodyText);
         return p;
     }
 

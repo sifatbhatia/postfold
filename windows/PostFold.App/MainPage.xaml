@@ -6,35 +6,5 @@
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     mc:Ignorable="d">
-
-    <NavigationView
-        x:Name="Nav"
-        IsBackButtonVisible="Collapsed"
-        IsSettingsVisible="False"
-        PaneDisplayMode="LeftCompact"
-        SelectionChanged="Nav_SelectionChanged">
-        <NavigationView.MenuItems>
-            <NavigationViewItem Content="Mail" Tag="mail">
-                <NavigationViewItem.Icon>
-                    <FontIcon Glyph="&#xE715;" />
-                </NavigationViewItem.Icon>
-            </NavigationViewItem>
-            <NavigationViewItem Content="Calendar" Tag="calendar">
-                <NavigationViewItem.Icon>
-                    <FontIcon Glyph="&#xE787;" />
-                </NavigationViewItem.Icon>
-            </NavigationViewItem>
-            <NavigationViewItem Content="Tasks" Tag="tasks">
-                <NavigationViewItem.Icon>
-                    <FontIcon Glyph="&#xE9D5;" />
-                </NavigationViewItem.Icon>
-            </NavigationViewItem>
-            <NavigationViewItem Content="Notes" Tag="notes">
-                <NavigationViewItem.Icon>
-                    <FontIcon Glyph="&#xE70B;" />
-                </NavigationViewItem.Icon>
-            </NavigationViewItem>
-        </NavigationView.MenuItems>
-        <Frame x:Name="ContentFrame" />
-    </NavigationView>
+    <Frame x:Name="ContentFrame" />
 </Page>
