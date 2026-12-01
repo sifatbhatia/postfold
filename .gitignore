@@ -20,3 +20,9 @@ src-tauri/gen/apple/
 windows/**/bin/
 windows/**/obj/
 windows/**/AppPackages/
+PostFold.App/Secrets/
+
+# WinUI packaging artifacts
+windows/PostFold.App/devcert.pfx
+windows/PostFold.App/*.msix
+windows/PostFold.App/*.msixbundle

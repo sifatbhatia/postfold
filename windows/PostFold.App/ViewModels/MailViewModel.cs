@@ -389,6 +389,15 @@ public partial class MailViewModel : ObservableObject
         RefreshThreads();
         Loaded = true;
         await SyncNowAsync(full: true);
+        _ = Task.Run(async () =>
+        {
+            // incremental catch-up while the app is open — full:false keeps it cheap
+            while (true)
+            {
+                await Task.Delay(TimeSpan.FromMinutes(3));
+                try { await SyncNowAsync(full: false); } catch { /* next tick retries */ }
+            }
+        });
     }
 
     [RelayCommand]

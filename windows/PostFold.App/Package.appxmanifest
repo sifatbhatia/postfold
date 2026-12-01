@@ -10,9 +10,9 @@
   IgnorableNamespaces="uap uap10 rescap systemai">
 
   <Identity
-    Name="F47553A2-FED3-4D36-B7B6-B821F43436E8"
+    Name="PostFold"
     Publisher="CN=AppPublisher"
-    Version="1.0.0.0" />
+    Version="1.0.1.0" />
 
   <mp:PhoneIdentity PhoneProductId="F47553A2-FED3-4D36-B7B6-B821F43436E8" PhonePublisherId="00000000-0000-0000-0000-000000000000"/>
 
