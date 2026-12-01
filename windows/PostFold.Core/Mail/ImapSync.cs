@@ -346,16 +346,18 @@ public sealed class ImapSync : IDisposable
             foreach (var row in flagRows)
                 flagMap[row.UniqueId.Id] = row.Flags ?? MessageFlags.None;
 
-            foreach (var uid in fresh)
+            // Batch-download whole messages in a single IMAP command — one roundtrip for
+            // the folder instead of one per message. This was the sync-speed bottleneck:
+            // 300 inbox messages meant 300 serial roundtrips to gmail.
+            await ((MailKit.Net.Imap.ImapFolder)folder).GetStreamsAsync(fresh, async (fdr, index, uid, stream, cancel) =>
             {
-                ct.ThrowIfCancellationRequested();
                 try
                 {
-                    var msg = await folder.GetMessageAsync(new UniqueId(uid.Id), ct);
-                    using var stream = new MemoryStream();
-                    msg.WriteTo(stream);
-                    var raw = stream.ToArray();
-                    var parsed = MessageParser.FromMime(msg, PostFoldDb.Now());
+                    using var ms = new MemoryStream();
+                    await stream.CopyToAsync(ms, cancel);
+                    var raw = ms.ToArray();
+                    var parsed = MessageParser.Parse(raw, PostFoldDb.Now());
+                    if (parsed is null) return;
                     var flags = flagMap.TryGetValue(uid.Id, out var fl) ? fl : MessageFlags.None;
                     var nm = MailStore.StoreMessage(
                         _db, a.Id, path, uid.Id, parsed, raw.Length,
@@ -363,13 +365,13 @@ public sealed class ImapSync : IDisposable
                         flags.HasFlag(MessageFlags.Answered), flags.HasFlag(MessageFlags.Draft));
                     if (nm is { Id.Length: > 0 }) result.NewUnread.Add(nm);
                     result.Added++;
-                    highest = Math.Max(highest, uid.Id);
                 }
                 catch (Exception)
                 {
                     // one bad message must not kill the whole sync
                 }
-            }
+            }, ct);
+            highest = Math.Max(highest, fresh.Max(u => u.Id));
         }
 
         _db.With(c =>
@@ -383,6 +385,17 @@ public sealed class ImapSync : IDisposable
             cmd.ExecuteNonQuery();
         });
         return result;
+    }
+
+    private static void Log(string line)
+    {
+        try
+        {
+            var dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "PostFold");
+            Directory.CreateDirectory(dir);
+            File.AppendAllText(Path.Combine(dir, "sync.log"), $"{DateTime.Now:HH:mm:ss.fff} {line}\n");
+        }
+        catch { /* logging must never break sync */ }
     }
 
     // ---------- actions ----------
@@ -429,7 +442,16 @@ public sealed class ImapSync : IDisposable
         var inbox = folders.FirstOrDefault(f => f.Role == "inbox");
         if (inbox != null)
         {
-            await SyncFolderAsync(a, inbox.Path, 300, ct);
+            try
+            {
+                Log($"sync {inbox.Path} (inbox)");
+                var r = await SyncFolderAsync(a, inbox.Path, 300, ct);
+                Log($"done {inbox.Path}: +{r.Added}");
+            }
+            catch (Exception ex)
+            {
+                Log($"FAIL inbox: {ex.GetType().Name}: {ex.Message}");
+            }
         }
         if (full)
         {
@@ -443,12 +465,14 @@ public sealed class ImapSync : IDisposable
                 var limit = f.Role is "junk" or "trash" ? 30 : f.Role.Length > 0 ? 150 : 40;
                 try
                 {
-                    await SyncFolderAsync(a, f.Path, limit, ct);
+                    Log($"sync {f.Path} (limit {limit})");
+                    var r = await SyncFolderAsync(a, f.Path, limit, ct);
+                    Log($"done {f.Path}: +{r.Added}");
                 }
                 catch (Exception ex)
                 {
                     // a folder that fails must not stop the rest — but it must not be silent either
-                    System.Diagnostics.Debug.WriteLine($"[imap] folder {f.Path} sync failed: {ex.Message}");
+                    Log($"FAIL {f.Path}: {ex.GetType().Name}: {ex.Message}");
                 }
             }
         }
