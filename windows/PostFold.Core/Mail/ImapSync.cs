@@ -387,8 +387,12 @@ public sealed class ImapSync : IDisposable
         return result;
     }
 
+    /// <summary>Human-readable sync progress ("syncing INBOX", "done INBOX: +300") — drives the status line.</summary>
+    public static event Action<string>? Progress;
+
     private static void Log(string line)
     {
+        try { Progress?.Invoke(line); } catch { /* listeners must never break sync */ }
         try
         {
             var dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "PostFold");

@@ -17,6 +17,7 @@ public sealed partial class MailPage : Page
 
     public MailPage()
     {
+        InitAmbient();
         InitializeComponent();
         SizeChanged += OnSizeChanged;
         Loaded += async (_, _) =>
@@ -109,6 +110,86 @@ public sealed partial class MailPage : Page
         {
             // WebView2 init is best-effort during fast scrolling; a reload re-renders.
         }
+    }
+
+    // ---------- ambient idle screen ----------
+
+    private DateTimeOffset _lastInput = DateTimeOffset.Now;
+    private DispatcherTimer? _ambientTimer;
+    private string _weather = "";
+    private DateTimeOffset _weatherFetched = DateTimeOffset.MinValue;
+
+    private void InitAmbient()
+    {
+        AddHandler(PointerPressedEvent, new PointerEventHandler((s, e) => DismissAmbient()), true);
+        AddHandler(PointerMovedEvent, new PointerEventHandler((s, e) => NoteInput()), true);
+        AddHandler(KeyDownEvent, new KeyEventHandler((s, e) => DismissAmbient()), true);
+        _ambientTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(15) };
+        _ambientTimer.Tick += (s, e) => TickAmbient();
+        _ambientTimer.Start();
+    }
+
+    private void NoteInput()
+    {
+        if (AmbientOverlay.Visibility == Visibility.Visible) DismissAmbient();
+        else _lastInput = DateTimeOffset.Now;
+    }
+
+    private void DismissAmbient()
+    {
+        _lastInput = DateTimeOffset.Now;
+        AmbientOverlay.Visibility = Visibility.Collapsed;
+    }
+
+    private void TickAmbient()
+    {
+        var idle = DateTimeOffset.Now - _lastInput;
+        if (idle < TimeSpan.FromMinutes(5))
+        {
+            if (AmbientOverlay.Visibility == Visibility.Visible) AmbientOverlay.Visibility = Visibility.Collapsed;
+            return;
+        }
+        if (_weatherFetched < DateTimeOffset.Now - TimeSpan.FromMinutes(30))
+            _ = RefreshWeatherAsync();
+
+        var now = DateTime.Now;
+        var time = now.ToString("h:mm tt").ToLowerInvariant();
+        AmbientLine1.Text = string.IsNullOrEmpty(_weather) ? time : $"{_weather}  {time}";
+        AmbientLine2.Text = now.ToString("dddd, MMMM d").ToLowerInvariant();
+        if (AmbientOverlay.Visibility != Visibility.Visible) AmbientOverlay.Visibility = Visibility.Visible;
+    }
+
+    private async Task RefreshWeatherAsync()
+    {
+        _weatherFetched = DateTimeOffset.Now;
+        try
+        {
+            using var http = new System.Net.Http.HttpClient();
+            http.Timeout = TimeSpan.FromSeconds(6);
+            var locRaw = await http.GetStringAsync("https://ipapi.co/json/");
+            using var loc = System.Text.Json.JsonDocument.Parse(locRaw);
+            var lat = loc.RootElement.GetProperty("latitude").GetDouble();
+            var lon = loc.RootElement.GetProperty("longitude").GetDouble();
+            var wxRaw = await http.GetStringAsync(
+                $"https://api.open-meteo.com/v1/forecast?latitude={lat}&longitude={lon}&current=temperature_2m,weather_code&temperature_unit=fahrenheit");
+            using var wx = System.Text.Json.JsonDocument.Parse(wxRaw);
+            var cur = wx.RootElement.GetProperty("current");
+            var temp = (int)Math.Round(cur.GetProperty("temperature_2m").GetDouble());
+            var word = cur.GetProperty("weather_code").GetInt32() switch
+            {
+                0 => "clear",
+                1 or 2 => "partly cloudy",
+                3 => "overcast",
+                45 or 48 => "fog",
+                >= 51 and <= 67 => "rain",
+                >= 71 and <= 77 => "snow",
+                >= 80 and <= 82 => "showers",
+                >= 95 => "thunder",
+                _ => "",
+            };
+            _weather = string.IsNullOrEmpty(word) ? $"{temp}°" : $"{temp}° {word}";
+        }
+        catch { /* weather is decorative — no line if offline */ }
     }
 
     /// <summary>The centered reading grid must fill the pane up to its MaxWidth — left to

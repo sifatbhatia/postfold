@@ -519,5 +519,26 @@
                 </Grid>
             </Grid>
         </Grid>
+
+        <!-- ambient idle screen: weather, time, date — covers everything after 5 idle minutes -->
+        <Grid
+            x:Name="AmbientOverlay"
+            Background="{StaticResource PfCanvas}"
+            Visibility="Collapsed">
+            <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="4">
+                <TextBlock
+                    x:Name="AmbientLine1"
+                    HorizontalAlignment="Center"
+                    FontSize="40"
+                    FontWeight="Light"
+                    Foreground="{StaticResource PfTextBright}" />
+                <TextBlock
+                    x:Name="AmbientLine2"
+                    HorizontalAlignment="Center"
+                    FontSize="40"
+                    FontWeight="Light"
+                    Foreground="{StaticResource PfTextBright}" />
+            </StackPanel>
+        </Grid>
     </Grid>
 </Page>

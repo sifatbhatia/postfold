@@ -69,6 +69,30 @@ public partial class MailViewModel : ObservableObject
 
     private string _activeFolderRole = "inbox";
 
+    public MailViewModel()
+    {
+        var lastRefresh = DateTimeOffset.MinValue;
+        PostFold.Core.Mail.ImapSync.Progress += line =>
+        {
+            // progressive paint: refresh the list as each folder lands, debounced —
+            // mail appears piece by piece instead of all at once at the end
+            if (line.StartsWith("done") && DateTimeOffset.Now - lastRefresh > TimeSpan.FromSeconds(4))
+            {
+                lastRefresh = DateTimeOffset.Now;
+                App.DispatcherQueue.TryEnqueue(() =>
+                {
+                    RebuildSidebar();
+                    RefreshThreads();
+                });
+            }
+            if (!line.StartsWith("sync ")) return;
+            // "sync [Gmail]/Sent Mail (limit 150)" -> "syncing sent mail"
+            var folder = line[5..].Split(" (")[0];
+            var name = folder.Replace("[Gmail]/", "").Replace("INBOX", "inbox").ToLowerInvariant();
+            App.DispatcherQueue.TryEnqueue(() => Status = $"syncing {name}…");
+        };
+    }
+
     public bool HasAccounts => Loaded && AccountStore.All(AppServices.Db).Count > 0;
     public bool ShowOnboarding => Loaded && !HasAccounts;
     public bool ShowMail => Loaded && HasAccounts;
@@ -549,7 +573,18 @@ public partial class MailViewModel : ObservableObject
             OnPropertyChanged(nameof(ShowOnboarding));
             OnPropertyChanged(nameof(ShowMail));
             RebuildSidebar();
-            await SyncNowAsync(full: true);
+
+            // First paint fast: inbox only, then the multi-minute tail in the background.
+            // Awaiting the full sync here is what left users staring at nothing for minutes.
+            Status = "syncing inbox…";
+            try
+            {
+                await Task.Run(() => AppServices.SyncFor(acct.Id).SyncFolderAsync(acct, "INBOX", 300));
+            }
+            catch { /* the full sync retries */ }
+            RebuildSidebar();
+            RefreshThreads();
+            _ = Task.Run(() => SyncNowAsync(full: true));
         }
         catch (Exception ex)
         {
