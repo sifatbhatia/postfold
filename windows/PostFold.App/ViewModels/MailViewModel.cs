@@ -239,9 +239,12 @@ public partial class MailViewModel : ObservableObject
         List<ThreadRow> rows;
         try
         {
-            var q = Query.Trim() is { Length: > 0 } search
-                ? new ListQuery(Role: _activeFolderRole, Search: search, Limit: 200)
-                : new ListQuery(Role: _activeFolderRole, Limit: 200);
+            // Folder views query by exact path — passing a label path as a role matches
+            // nothing, which is why every view except inbox came up empty.
+            var search = Query.Trim() is { Length: > 0 } s ? s : null;
+            var q = _activeFolderPath is { } path
+                ? new ListQuery(Folder: path, Search: search, Limit: 200)
+                : new ListQuery(Role: _activeFolderRole, Search: search, Limit: 200);
             rows = MailStore.ListThreads(AppServices.Db, q);
         }
         catch

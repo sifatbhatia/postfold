@@ -433,17 +433,22 @@ public sealed class ImapSync : IDisposable
         }
         if (full)
         {
-            foreach (var f in folders)
+            // role folders first (sent/drafts/trash are core views), user labels last.
+            var ordered = folders
+                .Where(f => f.Selectable && f.Role is not ("inbox" or "all" or "flagged"))
+                .OrderByDescending(f => f.Role.Length > 0)
+                .ThenBy(f => f.Path);
+            foreach (var f in ordered)
             {
-                if (!f.Selectable || f.Role is "inbox" or "all" or "flagged") continue;
                 var limit = f.Role is "junk" or "trash" ? 30 : f.Role.Length > 0 ? 150 : 40;
                 try
                 {
                     await SyncFolderAsync(a, f.Path, limit, ct);
                 }
-                catch
+                catch (Exception ex)
                 {
-                    // a folder that fails must not stop the rest
+                    // a folder that fails must not stop the rest — but it must not be silent either
+                    System.Diagnostics.Debug.WriteLine($"[imap] folder {f.Path} sync failed: {ex.Message}");
                 }
             }
         }
