@@ -150,9 +150,13 @@ public partial class MailViewModel : ObservableObject
             cmd.CommandText = "SELECT path, name, role FROM folders WHERE account_id = $a AND selectable = 1 ORDER BY CASE role WHEN 'inbox' THEN 0 WHEN 'drafts' THEN 1 WHEN 'sent' THEN 2 WHEN 'archive' THEN 3 WHEN 'spam' THEN 4 WHEN 'trash' THEN 5 ELSE 6 END, name";
             cmd.Parameters.AddWithValue("$a", accountId);
             using var r = cmd.ExecuteReader();
+            var seenRoles = new HashSet<string>();
             while (r.Read())
             {
                 var role = r.GetString(2);
+                // gmail exposes both [Gmail]/Drafts and a user-visible Drafts-like copy —
+                // standard roles appear once, first wins (inbox/ordering already applied).
+                if (role.Length > 0 && !seenRoles.Add(role)) continue;
                 var label = role.Length > 0 ? role : r.GetString(1);
                 rows.Add(new SidebarRow($"folder:{accountId}:{r.GetString(0)}", label.ToLowerInvariant(), null));
             }
