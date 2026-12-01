@@ -27,6 +27,10 @@
                     <SolidColorBrush x:Key="AccentFillColorTertiaryBrush" Color="#2563EB" />
                     <SolidColorBrush x:Key="AccentTextFillColorPrimaryBrush" Color="#60A5FA" />
                     <SolidColorBrush x:Key="TextOnAccentFillColorPrimaryBrush" Color="#FFFFFF" />
+                    <SolidColorBrush x:Key="AccentButtonBackground" Color="#3B82F6" />
+                    <SolidColorBrush x:Key="AccentButtonBackgroundPointerOver" Color="#2563EB" />
+                    <SolidColorBrush x:Key="AccentButtonBackgroundPressed" Color="#1D4ED8" />
+                    <SolidColorBrush x:Key="AccentButtonForeground" Color="#FFFFFF" />
                 </ResourceDictionary>
                 <ResourceDictionary x:Key="Light">
                     <SolidColorBrush x:Key="PfAccentBrush" Color="#2563EB" />
@@ -42,6 +46,10 @@
                     <SolidColorBrush x:Key="AccentFillColorTertiaryBrush" Color="#1D4ED8" />
                     <SolidColorBrush x:Key="AccentTextFillColorPrimaryBrush" Color="#1D4ED8" />
                     <SolidColorBrush x:Key="TextOnAccentFillColorPrimaryBrush" Color="#FFFFFF" />
+                    <SolidColorBrush x:Key="AccentButtonBackground" Color="#2563EB" />
+                    <SolidColorBrush x:Key="AccentButtonBackgroundPointerOver" Color="#1D4ED8" />
+                    <SolidColorBrush x:Key="AccentButtonBackgroundPressed" Color="#1E40AF" />
+                    <SolidColorBrush x:Key="AccentButtonForeground" Color="#FFFFFF" />
                 </ResourceDictionary>
             </ResourceDictionary.ThemeDictionaries>
 

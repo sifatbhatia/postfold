@@ -120,12 +120,12 @@ public partial class MailViewModel : ObservableObject
                 Email = FormEmail.Trim(),
                 ImapHost = FormImapHost.Trim(),
                 ImapPort = (int)FormImapPort,
-                ImapSecurity = (int)FormImapPort == 143 ? "plain" : "ssl",
+                ImapSecurity = (int)FormImapPort is 993 or 995 ? "ssl" : (int)FormImapPort is 143 or 3143 ? "plain" : "starttls",
                 SmtpHost = FormSmtpHost.Trim(),
                 SmtpPort = (int)FormSmtpPort,
-                SmtpSecurity = (int)FormSmtpPort is 25 or 3025 ? "plain" : "ssl",
+                SmtpSecurity = (int)FormSmtpPort is 465 ? "ssl" : (int)FormSmtpPort is 25 or 3025 ? "plain" : "starttls",
                 Auth = "password",
-                AllowInsecure = (int)FormImapPort == 143,
+                AllowInsecure = (int)FormImapPort is 143 or 3143,
             };
             // Verify the login before saving anything.
             using var probe = new ImapSync(AppServices.Db, _ => Task.FromResult(FormPassword));
