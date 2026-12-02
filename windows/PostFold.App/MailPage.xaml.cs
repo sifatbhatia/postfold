@@ -120,10 +120,16 @@ public sealed partial class MailPage : Page
                 // the mail's own markup never executes
                 const string measure = """
                     (function() {
-                        const report = () => window.chrome.webview.postMessage(
-                            String(Math.ceil(document.documentElement.getBoundingClientRect().height)));
-                        new ResizeObserver(report).observe(document.documentElement);
+                        const full = () => Math.ceil(Math.max(
+                            document.body ? document.body.scrollHeight : 0,
+                            document.documentElement.scrollHeight,
+                            document.body ? document.body.offsetHeight : 0));
+                        const report = () => window.chrome.webview.postMessage(String(full()));
+                        // observe the body — it grows with content; documentElement often does not
+                        if (document.body) new ResizeObserver(report).observe(document.body);
                         report();
+                        // images/fonts load after navigation — re-measure on a decaying schedule
+                        [150, 500, 1200, 2500, 5000].forEach(ms => setTimeout(report, ms));
                     })()
                     """;
                 try { await wv.CoreWebView2.ExecuteScriptAsync(measure); } catch { }
@@ -234,12 +240,17 @@ public sealed partial class MailPage : Page
         <!DOCTYPE html>
         <html><head><meta charset="utf-8">
         <style>
-          html, body { margin: 0; padding: 0; background: transparent; }
-          body { color: #D6D3C8; font-family: 'Segoe UI Variable Text', 'Segoe UI', sans-serif; font-size: 15px; line-height: 1.55; }
+          /* mail is authored for light surfaces — dark text on our dark canvas is invisible.
+             every real client renders html mail on a white sheet; sender styles still win */
+          html, body { margin: 0; padding: 0; background: #FFFFFF; }
+          body { color: #1F1F1F; font-family: 'Segoe UI Variable Text', 'Segoe UI', sans-serif; font-size: 15px; line-height: 1.55; }
           img { max-width: 100%; height: auto; }
-          a { color: #8DB8E8; }
+          a { color: #2563EB; }
           pre { white-space: pre-wrap; font-family: inherit; }
-          blockquote { margin: 0 0 0 12px; padding-left: 12px; border-left: 1px solid #413F3A; color: #9A978D; }
+          blockquote { margin: 0 0 0 12px; padding-left: 12px; border-left: 1px solid #D8D4CC; color: #6E6C65; }
+          /* the webview is sized to exact content height — it never scrolls itself */
+          ::-webkit-scrollbar { width: 0 !important; height: 0 !important; display: none !important; }
+          html { scrollbar-width: none !important; }
         </style>
         </head><body>{{body}}</body></html>
         """;
