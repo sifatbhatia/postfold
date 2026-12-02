@@ -397,12 +397,29 @@ public partial class MailViewModel : ObservableObject
         foreach (var grp in targets.GroupBy(t => t.folder))
         {
             var uids = grp.Select(t => t.uid).ToList();
-            MailStore.MoveLocal(AppServices.Db, accountId, grp.Key, uids, target);
             try
             {
-                await AppServices.SyncFor(accountId).MoveAsync(account, grp.Key, uids, target);
+                // server first: the uid map tells us the true destination keys
+                var map = await AppServices.SyncFor(accountId).MoveAsync(account, grp.Key, uids, target);
+                var moves = new List<(long src, long dest)>();
+                var unmapped = new List<long>();
+                foreach (var uid in uids)
+                {
+                    var srcUid = new MailKit.UniqueId((uint)uid);
+                    if (map != null && map.TryGetValue(srcUid, out var destUid))
+                        moves.Add((uid, destUid.Id));
+                    else
+                        unmapped.Add(uid);
+                }
+                if (moves.Count > 0) MailStore.MoveLocal(AppServices.Db, accountId, grp.Key, moves, target);
+                if (unmapped.Count > 0) MailStore.DeleteLocal(AppServices.Db, accountId, grp.Key, unmapped);
             }
-            catch { /* server move best-effort; resync reconciles */ }
+            catch
+            {
+                // server move failed — do nothing locally; the rows stay truthful and the user can retry
+                App.DispatcherQueue.TryEnqueue(() => Status = "move failed — try again");
+                return;
+            }
         }
     }
 

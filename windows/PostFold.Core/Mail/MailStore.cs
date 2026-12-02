@@ -29,8 +29,10 @@ public static class MailStore
     {
         var id = MessageKey(acct, folder, uid);
         var tid = MessageParser.ThreadIdOf(p, id);
-        const long PartialCutoff = 65536;
-        var complete = size <= PartialCutoff;
+        // Bodies and attachment metadata are always stored in full — the old 64 KiB cutoff
+        // silently dropped HTML bodies for exactly the mails that have them (newsletters),
+        // and nothing ever completed them later.
+        var complete = true;
         var hasAttach = p.Attachments.Any(a => !a.Inline);
         var toJson = JsonSerializer.Serialize(p.To);
         var ccJson = JsonSerializer.Serialize(p.Cc);
@@ -107,21 +109,54 @@ public static class MailStore
         return nm;
     }
 
-    /// <summary>Local mirror of a server move: rewrite id+folder for each message.</summary>
-    public static void MoveLocal(PostFoldDb db, string accountId, string folder, IReadOnlyList<long> uids, string target)
+    /// <summary>Local mirror of a server move. Uids are per-folder: pass the server's
+    /// source→destination uid map (from COPYUID). Rows are rewritten inside one transaction
+    /// together with their attachment rows. Mappings that are missing delete the row —
+    /// the next sync re-fetches it at its true uid; a wrong key is worse than no key.</summary>
+    public static void MoveLocal(PostFoldDb db, string accountId, string folder, IReadOnlyList<(long srcUid, long destUid)> moves, string target)
+    {
+        db.With(c =>
+        {
+            foreach (var (srcUid, destUid) in moves)
+            {
+                var oldId = MessageKey(accountId, folder, srcUid);
+                var newId = MessageKey(accountId, target, destUid);
+                using (var cmd = c.CreateCommand())
+                {
+                    cmd.CommandText = "UPDATE messages SET id=$nid, folder=$t, uid=$du WHERE id=$oid";
+                    cmd.Parameters.AddWithValue("$nid", newId);
+                    cmd.Parameters.AddWithValue("$t", target);
+                    cmd.Parameters.AddWithValue("$du", destUid);
+                    cmd.Parameters.AddWithValue("$oid", oldId);
+                    cmd.ExecuteNonQuery();
+                }
+                using (var cmd = c.CreateCommand())
+                {
+                    cmd.CommandText = "UPDATE attachments SET message_id=$nid WHERE message_id=$oid";
+                    cmd.Parameters.AddWithValue("$nid", newId);
+                    cmd.Parameters.AddWithValue("$oid", oldId);
+                    cmd.ExecuteNonQuery();
+                }
+            }
+            return 0;
+        });
+    }
+
+    /// <summary>Drop rows whose server move could not be mapped — resync restores them correctly.</summary>
+    public static void DeleteLocal(PostFoldDb db, string accountId, string folder, IReadOnlyList<long> uids)
     {
         db.With(c =>
         {
             foreach (var uid in uids)
             {
-                using var cmd = c.CreateCommand();
-                cmd.CommandText = "UPDATE OR IGNORE messages SET id=$nid, folder=$t WHERE account_id=$a AND folder=$f AND uid=$u";
-                cmd.Parameters.AddWithValue("$nid", MessageKey(accountId, target, uid));
-                cmd.Parameters.AddWithValue("$t", target);
-                cmd.Parameters.AddWithValue("$a", accountId);
-                cmd.Parameters.AddWithValue("$f", folder);
-                cmd.Parameters.AddWithValue("$u", uid);
-                cmd.ExecuteNonQuery();
+                var id = MessageKey(accountId, folder, uid);
+                foreach (var sql in new[] { "DELETE FROM attachments WHERE message_id=$id", "DELETE FROM messages WHERE id=$id" })
+                {
+                    using var cmd = c.CreateCommand();
+                    cmd.CommandText = sql;
+                    cmd.Parameters.AddWithValue("$id", id);
+                    cmd.ExecuteNonQuery();
+                }
             }
             return 0;
         });

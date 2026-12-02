@@ -57,6 +57,8 @@ public sealed class ImapSync : IDisposable
     }
 
     /// <summary>A live, authenticated client for the account, reusing an open one when possible.</summary>
+    private readonly SemaphoreSlim _gate = new(1, 1);
+
     public async Task<ImapClient> SessionAsync(Account a, CancellationToken ct = default)
     {
         if (_client is { IsConnected: true, IsAuthenticated: true } && _clientFor == a.Id)
@@ -112,6 +114,13 @@ public sealed class ImapSync : IDisposable
     }
 
     public async Task SyncFoldersAsync(Account a, CancellationToken ct = default)
+    {
+        await _gate.WaitAsync(ct);
+        try { await SyncFoldersCoreAsync(a, ct); }
+        finally { _gate.Release(); }
+    }
+
+    private async Task SyncFoldersCoreAsync(Account a, CancellationToken ct = default)
     {
         var client = await SessionAsync(a, ct);
         var all = new List<IMailFolder>();
@@ -201,6 +210,13 @@ public sealed class ImapSync : IDisposable
     }
 
     public async Task<SyncResult> SyncFolderAsync(Account a, string path, int initial, CancellationToken ct = default)
+    {
+        await _gate.WaitAsync(ct);
+        try { return await SyncFolderCoreAsync(a, path, initial, ct); }
+        finally { _gate.Release(); }
+    }
+
+    private async Task<SyncResult> SyncFolderCoreAsync(Account a, string path, int initial, CancellationToken ct = default)
     {
         var client = await SessionAsync(a, ct);
         var folder = await client.GetFolderAsync(path, ct);
@@ -371,7 +387,27 @@ public sealed class ImapSync : IDisposable
                     // one bad message must not kill the whole sync
                 }
             }, ct);
-            highest = Math.Max(highest, fresh.Max(u => u.Id));
+            // advance the watermark only over the contiguous stored prefix — a message that
+            // failed to download/parse must be retried next sync, not skipped forever
+            var storedUids = new HashSet<uint>();
+            _db.With(c =>
+            {
+                foreach (var u in fresh)
+                {
+                    using var cmd = c.CreateCommand();
+                    cmd.CommandText = "SELECT 1 FROM messages WHERE account_id=$a AND folder=$p AND uid=$u";
+                    cmd.Parameters.AddWithValue("$a", a.Id);
+                    cmd.Parameters.AddWithValue("$p", path);
+                    cmd.Parameters.AddWithValue("$u", (long)u.Id);
+                    if (cmd.ExecuteScalar() != null) storedUids.Add(u.Id);
+                }
+                return 0;
+            });
+            foreach (var u in fresh.OrderBy(x => x.Id))
+            {
+                if (!storedUids.Contains(u.Id)) break;
+                highest = Math.Max(highest, u.Id);
+            }
         }
 
         _db.With(c =>
@@ -405,7 +441,14 @@ public sealed class ImapSync : IDisposable
     // ---------- actions ----------
 
     /// <summary>Move messages on the server: IMAP MOVE when available, copy+delete fallback.</summary>
-    public async Task MoveAsync(Account a, string folder, IReadOnlyList<long> uids, string targetPath, CancellationToken ct = default)
+    public async Task<MailKit.UniqueIdMap?> MoveAsync(Account a, string folder, IReadOnlyList<long> uids, string targetPath, CancellationToken ct = default)
+    {
+        await _gate.WaitAsync(ct);
+        try { return await MoveCoreAsync(a, folder, uids, targetPath, ct); }
+        finally { _gate.Release(); }
+    }
+
+    private async Task<MailKit.UniqueIdMap?> MoveCoreAsync(Account a, string folder, IReadOnlyList<long> uids, string targetPath, CancellationToken ct = default)
     {
         var client = await SessionAsync(a, ct);
         var src = await client.GetFolderAsync(folder, ct);
@@ -415,25 +458,34 @@ public sealed class ImapSync : IDisposable
         var dst = await client.GetFolderAsync(targetPath, ct);
         try
         {
-            await src.MoveToAsync(ids, dst, ct);
+            return await src.MoveToAsync(ids, dst, ct);
         }
         catch (NotSupportedException)
         {
-            await src.CopyToAsync(ids, dst, ct);
+            var map = await src.CopyToAsync(ids, dst, ct);
             await src.AddFlagsAsync(ids, MailKit.MessageFlags.Deleted, true, ct);
-            await src.ExpungeAsync(ct);
+            await src.ExpungeAsync(ids, ct);
+            return map;
         }
     }
 
     /// <summary>Set or clear the \Seen flag for messages in a folder.</summary>
     public async Task SetSeenAsync(Account a, string folder, IReadOnlyList<long> uids, bool seen, CancellationToken ct = default)
     {
+        await _gate.WaitAsync(ct);
+        try { await SetSeenCoreAsync(a, folder, uids, seen, ct); }
+        finally { _gate.Release(); }
+    }
+
+    private async Task SetSeenCoreAsync(Account a, string folder, IReadOnlyList<long> uids, bool seen, CancellationToken ct = default)
+    {
         var client = await SessionAsync(a, ct);
         var src = await client.GetFolderAsync(folder, ct);
         await src.OpenAsync(MailKit.FolderAccess.ReadWrite, ct);
         var ids = new MailKit.UniqueIdSet();
         foreach (var u in uids) ids.Add(new MailKit.UniqueId((uint)u));
-        await src.AddFlagsAsync(ids, MailKit.MessageFlags.Seen, seen, ct);
+        if (seen) await src.AddFlagsAsync(ids, MailKit.MessageFlags.Seen, true, ct);
+        else await src.RemoveFlagsAsync(ids, MailKit.MessageFlags.Seen, true, ct);
     }
 
     // ---------- orchestration ----------
