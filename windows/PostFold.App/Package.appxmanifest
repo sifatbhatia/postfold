@@ -12,7 +12,7 @@
   <Identity
     Name="PostFold"
     Publisher="CN=AppPublisher"
-    Version="1.0.6.0" />
+    Version="1.0.8.0" />
 
   <mp:PhoneIdentity PhoneProductId="F47553A2-FED3-4D36-B7B6-B821F43436E8" PhonePublisherId="00000000-0000-0000-0000-000000000000"/>
 

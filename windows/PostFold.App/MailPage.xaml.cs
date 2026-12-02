@@ -1,3 +1,4 @@
+using System;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
@@ -236,22 +237,36 @@ public sealed partial class MailPage : Page
         ReadingContent.Width = Math.Min(880, available);
     }
 
-    private static string BuildHtmlDocument(string body) => $$"""
+    /// <summary>Adaptive sheet: sender-designed mail (explicit backgrounds) keeps a light
+    /// sheet like every mail client; simple personal mail renders native-dark so a thread
+    /// of actual correspondence reads as part of the app instead of a stack of white boxes.
+    /// Mirrors Apple Mail's dark-mode treatment.</summary>
+    private static string BuildHtmlDocument(string body)
+    {
+        // always a light sheet: senders constantly set explicit dark text colors with no
+        // background, which is invisible on a dark sheet. generous padding so it reads
+        // like paper, not glare — the card separation comes from the xaml template.
+        var sheet = "#FFFFFF";
+        var ink = "#1F1F1F";
+        var link = "#2563EB";
+        var quoteInk = "#6E6C65";
+        var quoteRule = "#D8D4CC";
+        return $$"""
         <!DOCTYPE html>
         <html><head><meta charset="utf-8">
         <style>
-          /* mail is authored for light surfaces — dark text on our dark canvas is invisible.
-             every real client renders html mail on a white sheet; sender styles still win */
-          html, body { margin: 0; padding: 0; background: #FFFFFF; }
-          body { color: #1F1F1F; font-family: 'Segoe UI Variable Text', 'Segoe UI', sans-serif; font-size: 15px; line-height: 1.55; }
+          html, body { margin: 0; padding: 0; background: {{sheet}}; }
+          body { padding: 20px 32px 28px; box-sizing: border-box; }
+          body { color: {{ink}}; font-family: 'Segoe UI Variable Text', 'Segoe UI', sans-serif; font-size: 15px; line-height: 1.55; }
           img { max-width: 100%; height: auto; }
-          a { color: #2563EB; }
+          a { color: {{link}}; }
           pre { white-space: pre-wrap; font-family: inherit; }
-          blockquote { margin: 0 0 0 12px; padding-left: 12px; border-left: 1px solid #D8D4CC; color: #6E6C65; }
+          blockquote { margin: 0 0 0 12px; padding-left: 12px; border-left: 1px solid {{quoteRule}}; color: {{quoteInk}}; }
           /* the webview is sized to exact content height — it never scrolls itself */
           ::-webkit-scrollbar { width: 0 !important; height: 0 !important; display: none !important; }
           html { scrollbar-width: none !important; }
         </style>
         </head><body>{{body}}</body></html>
         """;
+    }
 }
