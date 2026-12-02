@@ -16,7 +16,8 @@ public static class GoogleAuth
 {
     public const string AuthUrl = "https://accounts.google.com/o/oauth2/v2/auth";
     public const string TokenUrl = "https://oauth2.googleapis.com/token";
-    public const string Scopes = "https://mail.google.com/ openid email profile https://www.googleapis.com/auth/calendar https://www.googleapis.com/auth/tasks";
+    public const string Scopes =
+        "https://mail.google.com/ openid email profile";
 
     public sealed record Authorized(string Email, string Name, string RefreshToken);
 

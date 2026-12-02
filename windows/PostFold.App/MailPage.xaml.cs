@@ -103,6 +103,10 @@ public sealed partial class MailPage : Page
             wv.CoreWebView2.Settings.IsScriptEnabled = false;
             wv.CoreWebView2.Settings.IsWebMessageEnabled = false;
             wv.CoreWebView2.Settings.AreDefaultScriptDialogsEnabled = false;
+            wv.CoreWebView2.Settings.AreDevToolsEnabled = false;
+            wv.CoreWebView2.Settings.AreDefaultContextMenusEnabled = false;
+            wv.CoreWebView2.Settings.IsGeneralAutofillEnabled = false;
+            wv.CoreWebView2.Settings.IsPasswordAutosaveEnabled = false;
             wv.CoreWebView2.WebMessageReceived += (s, args) =>
             {
                 if (double.TryParse(args.TryGetWebMessageAsString(), out var height) && height > 0)
