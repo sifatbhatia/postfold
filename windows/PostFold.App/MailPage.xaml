@@ -135,7 +135,14 @@
                     Loaded="OnHtmlBodyLoaded"
                     Tag="{x:Bind Id}"
                     Visibility="{x:Bind local:Ui.Show(HasHtml)}" />
-            </StackPanel>
+            <TextBlock
+                        Margin="0,10,0,0"
+                        FontFamily="Cascadia Mono"
+                        FontSize="12"
+                        Foreground="{StaticResource PfAccent}"
+                        Text="{x:Bind AttachmentLine}"
+                        Visibility="{x:Bind local:Ui.Show(HasAttachments)}" />
+                </StackPanel>
         </DataTemplate>
     </Page.Resources>
 

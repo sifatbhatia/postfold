@@ -135,6 +135,21 @@ public sealed partial class MailPage : Page
                     """;
                 try { await wv.CoreWebView2.ExecuteScriptAsync(measure); } catch { }
             };
+            wv.CoreWebView2.NavigationStarting += (s, args) =>
+            {
+                // links never navigate the reading surface — they open in the real browser.
+                // the initial NavigateToString content is not an http(s) uri so it passes through.
+                if (args.Uri.StartsWith("http", StringComparison.OrdinalIgnoreCase))
+                {
+                    args.Cancel = true;
+                    _ = Windows.System.Launcher.LaunchUriAsync(new Uri(args.Uri));
+                }
+                else if (args.Uri.StartsWith("mailto:", StringComparison.OrdinalIgnoreCase))
+                {
+                    args.Cancel = true;
+                    _ = Windows.System.Launcher.LaunchUriAsync(new Uri(args.Uri));
+                }
+            };
             wv.CoreWebView2.NavigateToString(BuildHtmlDocument(entry.HtmlBody));
         }
         catch

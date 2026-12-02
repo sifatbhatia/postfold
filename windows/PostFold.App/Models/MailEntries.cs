@@ -80,5 +80,8 @@ public sealed class MessageEntry(MailMessage msg)
     public bool HasHtml => msg.BodyHtml is { Length: > 0 };
     public bool HasText => msg.BodyHtml is not { Length: > 0 } && msg.BodyText is { Length: > 0 };
     public string HtmlBody => msg.BodyHtml;
+    public bool HasAttachments => msg.Attachments.Count > 0;
+    public string AttachmentLine => string.Join("   ", msg.Attachments.Select(a =>
+        $"{a.Filename} · {(a.Size > 1048576 ? $"{a.Size / 1048576.0:0.#} mb" : $"{Math.Max(1, a.Size / 1024)} kb")}"));
     public override string ToString() => $"message from {msg.FromDisplay}";
 }

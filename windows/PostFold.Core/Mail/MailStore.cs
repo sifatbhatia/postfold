@@ -334,8 +334,28 @@ public static class MailStore
         cmd.Parameters.AddWithValue("$a", accountId);
         cmd.Parameters.AddWithValue("$t", threadId);
         var list = new List<MailMessage>();
-        using var r = cmd.ExecuteReader();
-        while (r.Read()) list.Add(ReadMessage(r));
+        using (var r = cmd.ExecuteReader())
+        {
+            while (r.Read()) list.Add(ReadMessage(r));
+        }
+        // attachment metadata in one query — content is fetched on demand, names/sizes are cheap
+        if (list.Count > 0)
+        {
+            using var ac = c.CreateCommand();
+            ac.CommandText = "SELECT message_id, filename, mime, size FROM attachments WHERE inline=0 AND message_id IN ("
+                + string.Join(",", list.Select((_, i) => "$m" + i)) + ")";
+            for (var i = 0; i < list.Count; i++) ac.Parameters.AddWithValue("$m" + i, list[i].Id);
+            using var ar = ac.ExecuteReader();
+            var byMsg = new Dictionary<string, List<AttachmentInfo>>();
+            while (ar.Read())
+            {
+                var mid = ar.GetString(0);
+                if (!byMsg.TryGetValue(mid, out var l)) byMsg[mid] = l = new List<AttachmentInfo>();
+                l.Add(new AttachmentInfo { Filename = ar.GetString(1), Mime = ar.GetString(2), Size = ar.GetInt64(3) });
+            }
+            foreach (var msg in list)
+                if (byMsg.TryGetValue(msg.Id, out var found)) msg.Attachments = found;
+        }
         return list;
     });
 

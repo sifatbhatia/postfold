@@ -102,6 +102,8 @@ public sealed partial class MailMessage
     public string BodyHtml { get; set; } = "";
     public bool BodyLoaded { get; set; }
     public string ListUnsub { get; set; } = "";
+    public List<AttachmentInfo> Attachments { get; set; } = new();
+
 }
 
 /// <summary>Display-friendly projections over the raw models — shared by every future front end.</summary>
