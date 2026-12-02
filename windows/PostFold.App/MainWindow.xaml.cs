@@ -21,20 +21,23 @@ public sealed partial class MainWindow : Window
 
         AppWindow.SetIcon("Assets/AppIcon.ico");
 
-        // caption buttons that belong to the theme, not to stock windows chrome
+        // edge-style chrome: the caption strip is one uniform #333 surface —
+        // buttons transparent over it so there is no seam anywhere,
+        // bright white glyphs like edge, slightly lighter hover
         var tb = AppWindow.TitleBar;
-        var ink = new Windows.UI.Color { A = 0xFF, R = 0x9A, G = 0x97, B = 0x8D };
-        var bright = new Windows.UI.Color { A = 0xFF, R = 0xEF, G = 0xEB, B = 0xDF };
-        var hover = new Windows.UI.Color { A = 0xFF, R = 0x23, G = 0x22, B = 0x20 };
-        var press = new Windows.UI.Color { A = 0xFF, R = 0x2B, G = 0x2A, B = 0x27 };
-        tb.ButtonBackgroundColor = Microsoft.UI.Colors.Transparent;
-        tb.ButtonInactiveBackgroundColor = Microsoft.UI.Colors.Transparent;
-        tb.ButtonForegroundColor = ink;
-        tb.ButtonInactiveForegroundColor = new Windows.UI.Color { A = 0xFF, R = 0x6E, G = 0x6C, B = 0x65 };
+        var strip = new Windows.UI.Color { A = 0xFF, R = 0x33, G = 0x33, B = 0x33 };
+        var white = new Windows.UI.Color { A = 0xFF, R = 0xFF, G = 0xFF, B = 0xFF };
+        var inactive = new Windows.UI.Color { A = 0xFF, R = 0x9B, G = 0x9B, B = 0x9B };
+        var hover = new Windows.UI.Color { A = 0xFF, R = 0x4C, G = 0x4C, B = 0x4C };
+        var press = new Windows.UI.Color { A = 0xFF, R = 0x5E, G = 0x5E, B = 0x5E };
+        tb.ButtonBackgroundColor = strip;
+        tb.ButtonInactiveBackgroundColor = strip;
+        tb.ButtonForegroundColor = white;
+        tb.ButtonInactiveForegroundColor = inactive;
         tb.ButtonHoverBackgroundColor = hover;
-        tb.ButtonHoverForegroundColor = bright;
+        tb.ButtonHoverForegroundColor = white;
         tb.ButtonPressedBackgroundColor = press;
-        tb.ButtonPressedForegroundColor = bright;
+        tb.ButtonPressedForegroundColor = white;
 
         // Navigate the root frame to the main page on startup.
         RootFrame.Navigate(typeof(MainPage));

@@ -253,7 +253,7 @@
                 <Grid Height="56" Padding="14,0">
                     <Button
                         HorizontalAlignment="Left"
-                        AutomationProperties.AutomationId="SidebarToggle"
+                        AutomationProperties.AutomationId="SidebarToggle" AutomationProperties.Name="Toggle sidebar"
                         Click="OnToggleSidebar"
                         Padding="8"
                         Style="{StaticResource QuietButtonStyle}"
@@ -262,7 +262,7 @@
                     </Button>
                     <Button
                         HorizontalAlignment="Right"
-                        AutomationProperties.AutomationId="SidebarCompose"
+                        AutomationProperties.AutomationId="SidebarCompose" AutomationProperties.Name="Compose"
                         Click="OnComposeClick"
                         Padding="8"
                         Style="{StaticResource QuietButtonStyle}"
@@ -353,17 +353,17 @@
                         FontFamily="Cascadia Mono"
                         FontSize="11"
                         Foreground="{StaticResource PfTextFaint}"
-                        Text="{x:Bind Vm.Status, Mode=OneWay}"
+                        Text="{x:Bind Vm.Status, Mode=OneWay}" MaxLines="1" TextTrimming="CharacterEllipsis"
                         Visibility="{x:Bind local:Ui.Show(Vm.HasStatus), Mode=OneWay}" />
                     <Button Grid.Column="3" HorizontalAlignment="Right" AutomationProperties.AutomationId="TopCompose" Click="OnComposeClick" Style="{StaticResource QuietButtonStyle}">
                         <TextBlock FontSize="14" Foreground="{StaticResource PfTextDim}" Text="compose" />
                     </Button>
-                    <Button Grid.Column="4" AutomationProperties.AutomationId="TopSettings" Style="{StaticResource QuietButtonStyle}">
+                    <Button Grid.Column="4" AutomationProperties.AutomationId="TopSettings" Visibility="Collapsed" Style="{StaticResource QuietButtonStyle}">
                         <TextBlock FontSize="14" Foreground="{StaticResource PfTextDim}" Text="settings" />
                     </Button>
                 </Grid>
 
-                <ScrollViewer Grid.Row="1" x:Name="ReadingScroller" HorizontalScrollMode="Disabled" VerticalScrollBarVisibility="Auto" SizeChanged="OnReadingSizeChanged">
+                <ScrollViewer Grid.Row="1" x:Name="ReadingScroller" HorizontalScrollMode="Disabled" VerticalScrollBarVisibility="Auto" SizeChanged="OnReadingSizeChanged" Visibility="{x:Bind local:Ui.Hide(Vm.HasActiveSection), Mode=OneWay}">
                     <Grid x:Name="ReadingContent" MaxWidth="880" HorizontalAlignment="Center" Padding="24,8,24,40">
 
                         <!-- empty state: today's date over the app name -->

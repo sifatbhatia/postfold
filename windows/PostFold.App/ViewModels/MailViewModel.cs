@@ -56,6 +56,7 @@ public partial class MailViewModel : ObservableObject
     [NotifyPropertyChangedFor(nameof(CanSend))]
     private string _composeTo = "";
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CanSend))]
     private string _composeSubject = "";
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(CanSend))]
@@ -63,6 +64,7 @@ public partial class MailViewModel : ObservableObject
     [ObservableProperty]
     private string _composeStatus = "";
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CanSend))]
     private bool _sending;
     private string? _replyToMessageId;
     private string? _replyReferences;
@@ -436,7 +438,11 @@ public partial class MailViewModel : ObservableObject
             while (true)
             {
                 await Task.Delay(TimeSpan.FromMinutes(3));
-                try { await SyncNowAsync(full: false); } catch { /* next tick retries */ }
+                // marshal back: SyncNowAsync mutates bound collections and must start on
+                // the UI thread; its awaits capture the UI context so continuations
+                // resume there too — the actual sync I/O is already pushed off-thread
+                // inside SyncNowAsync via Task.Run
+                App.DispatcherQueue.TryEnqueue(() => _ = SyncNowAsync(full: false));
             }
         });
     }
@@ -601,7 +607,7 @@ public partial class MailViewModel : ObservableObject
             catch { /* the full sync retries */ }
             RebuildSidebar();
             RefreshThreads();
-            _ = Task.Run(() => SyncNowAsync(full: true));
+            App.DispatcherQueue.TryEnqueue(() => _ = SyncNowAsync(full: true));
         }
         catch (Exception ex)
         {

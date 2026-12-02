@@ -20,7 +20,7 @@
 
         <!-- custom title bar: quiet brand mark on the ink canvas, blends into the app.
              caption buttons float over the right end; colors set in code-behind. -->
-        <Grid x:Name="AppTitleBar" Background="#FF121110">
+        <Grid x:Name="AppTitleBar" Background="#FF333333">
             <StackPanel
                 Margin="14,0,0,0"
                 VerticalAlignment="Center"
@@ -34,7 +34,7 @@
                     VerticalAlignment="Center"
                     FontFamily="Cascadia Mono"
                     FontSize="12"
-                    Foreground="#FF6E6C65"
+                    Foreground="#FFADADAD"
                     Text="postfold" />
             </StackPanel>
         </Grid>

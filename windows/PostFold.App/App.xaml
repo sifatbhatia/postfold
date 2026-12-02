@@ -22,7 +22,7 @@
             <SolidColorBrush x:Key="PfText" Color="#D6D3C8" />
             <SolidColorBrush x:Key="PfTextBright" Color="#EFEBDF" />
             <SolidColorBrush x:Key="PfTextDim" Color="#9A978D" />
-            <SolidColorBrush x:Key="PfTextFaint" Color="#6E6C65" />
+            <SolidColorBrush x:Key="PfTextFaint" Color="#85827A" />
             <SolidColorBrush x:Key="PfAccent" Color="#8DB8E8" />
             <SolidColorBrush x:Key="PfError" Color="#E07B6A" />
 
@@ -38,7 +38,7 @@
             <SolidColorBrush x:Key="TextControlBorderBrushFocused" Color="Transparent" />
             <SolidColorBrush x:Key="TextControlForeground" Color="#D6D3C8" />
             <SolidColorBrush x:Key="TextControlForegroundFocused" Color="#EFEBDF" />
-            <SolidColorBrush x:Key="TextControlPlaceholderForeground" Color="#6E6C65" />
+            <SolidColorBrush x:Key="TextControlPlaceholderForeground" Color="#85827A" />
 
             <!-- ListView rows are drawn by the item template; the container stays invisible. -->
             <SolidColorBrush x:Key="ListViewItemBackground" Color="Transparent" />
@@ -84,7 +84,7 @@
                                         <VisualState x:Name="Disabled">
                                             <VisualState.Setters>
                                                 <Setter Target="Fill.Background" Value="#2B2A27" />
-                                                <Setter Target="Label.Foreground" Value="#6E6C65" />
+                                                <Setter Target="Label.Foreground" Value="#85827A" />
                                             </VisualState.Setters>
                                         </VisualState>
                                     </VisualStateGroup>

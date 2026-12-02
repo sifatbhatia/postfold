@@ -95,13 +95,14 @@ public sealed partial class MailPage : Page
         if (sender is not WebView2 wv) return;
         var id = wv.Tag as string;
         var entry = Vm.Messages.FirstOrDefault(m => m.Id == id);
-        if (entry is null) return;
+        if (entry is null || !entry.HasHtml) return; // plaintext messages never spin up a browser
         try
         {
             await wv.EnsureCoreWebView2Async();
-            // mail HTML is hostile input: no script, no web messages, no popups, ever
+            // mail HTML is hostile input: no script, no popups, ever. web messages stay
+            // enabled ONLY because document script is fully disabled — hostile content
+            // cannot call postMessage; the observer below is injected by the host.
             wv.CoreWebView2.Settings.IsScriptEnabled = false;
-            wv.CoreWebView2.Settings.IsWebMessageEnabled = false;
             wv.CoreWebView2.Settings.AreDefaultScriptDialogsEnabled = false;
             wv.CoreWebView2.Settings.AreDevToolsEnabled = false;
             wv.CoreWebView2.Settings.AreDefaultContextMenusEnabled = false;
@@ -111,6 +112,21 @@ public sealed partial class MailPage : Page
             {
                 if (double.TryParse(args.TryGetWebMessageAsString(), out var height) && height > 0)
                     wv.Height = Math.Min(height + 8, 8000);
+            };
+            wv.CoreWebView2.NavigationCompleted += async (s, args) =>
+            {
+                // host-invoked measurement: ExecuteScriptAsync runs despite IsScriptEnabled=false,
+                // keeps reporting as images load and the window resizes, and is injected by us —
+                // the mail's own markup never executes
+                const string measure = """
+                    (function() {
+                        const report = () => window.chrome.webview.postMessage(
+                            String(Math.ceil(document.documentElement.getBoundingClientRect().height)));
+                        new ResizeObserver(report).observe(document.documentElement);
+                        report();
+                    })()
+                    """;
+                try { await wv.CoreWebView2.ExecuteScriptAsync(measure); } catch { }
             };
             wv.CoreWebView2.NavigateToString(BuildHtmlDocument(entry.HtmlBody));
         }
@@ -131,7 +147,11 @@ public sealed partial class MailPage : Page
     {
         AddHandler(PointerPressedEvent, new PointerEventHandler((s, e) => DismissAmbient()), true);
         AddHandler(PointerMovedEvent, new PointerEventHandler((s, e) => NoteInput()), true);
-        AddHandler(KeyDownEvent, new KeyEventHandler((s, e) => DismissAmbient()), true);
+        AddHandler(KeyDownEvent, new KeyEventHandler((s, e) =>
+        {
+            if (AmbientOverlay.Visibility == Visibility.Visible) e.Handled = true;
+            DismissAmbient();
+        }), true);
         _ambientTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(15) };
         _ambientTimer.Tick += (s, e) => TickAmbient();
         _ambientTimer.Start();
@@ -221,10 +241,6 @@ public sealed partial class MailPage : Page
           pre { white-space: pre-wrap; font-family: inherit; }
           blockquote { margin: 0 0 0 12px; padding-left: 12px; border-left: 1px solid #413F3A; color: #9A978D; }
         </style>
-        <script>
-          function report() { window.chrome.webview.postMessage(String(Math.ceil(document.documentElement.getBoundingClientRect().height))); }
-          window.addEventListener('load', function() { report(); setTimeout(report, 300); setTimeout(report, 1200); });
-        </script>
         </head><body>{{body}}</body></html>
         """;
 }
