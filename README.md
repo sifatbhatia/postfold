@@ -2,6 +2,16 @@
 
 A fast, quiet, keyboard-first email client. Real IMAP/SMTP, real threading, no Electron.
 
+<p align="center">
+  <img src="docs/screenshots/inbox.png" width="49%" alt="Inbox — day-grouped threads, quiet sidebar">
+  <img src="docs/screenshots/thread.png" width="49%" alt="A thread — correspondence on the ink canvas">
+</p>
+<p align="center">
+  <img src="docs/screenshots/compose.png" width="70%" alt="Compose — no boxed form, just a hairline">
+</p>
+
+<sub>Screenshots use a seeded demo mailbox (GreenMail) — no real correspondence.</sub>
+
 This repository contains two implementations sharing one design language:
 
 | | **PostFold for Windows** (active flagship) | **PostFold (Tauri)** (earlier portable version) |
